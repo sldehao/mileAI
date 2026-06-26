@@ -1,0 +1,9 @@
+server:
+  port: 8080
+
+llm:
+  # 默认使用 OpenAI 兼容 Chat Completions 协议；其他兼容厂商只需替换 URL、KEY 和模型名。
+  api-url: ${LLM_API_URL:https://api.openai.com/v1/chat/completions}
+  api-key: ${LLM_API_KEY:}
+  model: ${LLM_MODEL:gpt-4o-mini}
+  temperature: ${LLM_TEMPERATURE:0.7}
