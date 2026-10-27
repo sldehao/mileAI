@@ -1,75 +1,136 @@
 package com.example.chat.service;
 
 import com.example.chat.config.LlmProperties;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import org.springframework.http.*;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
+import org.springframework.web.client.*;
+import java.net.SocketTimeoutException;
+import java.net.URI;
+import java.util.*;
 
 @Service
 public class LargeModelClient {
-
     private final LlmProperties properties;
-    private final RestClient restClient;
+    private final RestClient client;
 
-    public LargeModelClient(LlmProperties properties, RestClient.Builder restClientBuilder) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public LargeModelClient(LlmProperties properties, RestClient.Builder builder) {
         this.properties = properties;
-        this.restClient = restClientBuilder.build();
+        URI uri = URI.create(properties.apiUrl());
+        if (!Set.of("http", "https").contains(uri.getScheme()) || uri.getHost() == null
+                || properties.model() == null || properties.model().isBlank()
+                || properties.maxCompletionTokens() < 1 || properties.connectTimeoutMs() < 1
+                || properties.readTimeoutMs() < 1
+                || (properties.temperature() != null && (!Double.isFinite(properties.temperature())
+                    || properties.temperature() < 0 || properties.temperature() > 2))) {
+            throw new IllegalArgumentException("请检查 llm 地址、模型、Token 上限、温度和超时配置");
+        }
+        var factory = new SimpleClientHttpRequestFactory();
+        String proxyUrl = System.getenv("LLM_PROXY_URL");
+        if (proxyUrl != null && !proxyUrl.isBlank()) {
+            URI proxy = URI.create(proxyUrl);
+            if (!"http".equals(proxy.getScheme()) || proxy.getHost() == null || proxy.getPort() < 1) {
+                throw new IllegalArgumentException("LLM_PROXY_URL 必须为 http://主机:端口");
+            }
+            factory.setProxy(new java.net.Proxy(java.net.Proxy.Type.HTTP,
+                    new java.net.InetSocketAddress(proxy.getHost(), proxy.getPort())));
+        } else {
+            factory.setProxy(java.net.Proxy.NO_PROXY);
+        }
+        factory.setConnectTimeout(properties.connectTimeoutMs());
+        factory.setReadTimeout(properties.readTimeoutMs());
+        this.client = builder.requestFactory(factory).build();
     }
 
-    public String chat(String msg) {
+    public LargeModelClient(LlmProperties properties, RestClient client) {
+        this.properties = properties;
+        this.client = client;
+    }
+
+    @org.springframework.beans.factory.annotation.Value("${customer-service.system-prompt}")
+    private String systemPrompt = "你是专业的 AI 客服。不得编造订单、政策或查询结果。";
+
+    public static long estimate(String text) {
+        return text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length + 16L;
+    }
+    public long baseBudget(String message) {
+        return estimate(systemPrompt) + estimate(message) + properties.maxCompletionTokens() + 256L;
+    }
+    public ChatResult chat(String message) { return chat(message, List.of()); }
+
+    public ChatResult chat(String message, List<ConversationService.Turn> history) {
         if (properties.apiKey() == null || properties.apiKey().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请先设置 LLM_API_KEY 环境变量");
+            throw new ChatFailure(HttpStatus.SERVICE_UNAVAILABLE, "MODEL_NOT_CONFIGURED", "模型服务尚未配置");
         }
-
-        ChatRequest request = new ChatRequest(
-                properties.model(),
-                List.of(new Message("user", msg)),
-                properties.temperature()
-        );
-
+        var options = org.springframework.ai.openai.OpenAiChatOptions.builder()
+                .model(properties.model()).temperature(properties.temperature())
+                .maxCompletionTokens(properties.maxCompletionTokens()).build();
+        URI endpoint = URI.create(properties.apiUrl());
+        String path = endpoint.getRawPath();
+        if (path == null || path.isBlank()) path = "/v1/chat/completions";
+        var api = org.springframework.ai.openai.api.OpenAiApi.builder()
+                .baseUrl(endpoint.getScheme() + "://" + endpoint.getRawAuthority())
+                .completionsPath(path)
+                .apiKey(properties.apiKey())
+                .restClientBuilder(client.mutate()).build();
+        var model = org.springframework.ai.openai.OpenAiChatModel.builder()
+                .openAiApi(api).defaultOptions(options)
+                .retryTemplate(org.springframework.retry.support.RetryTemplate.builder().maxAttempts(1).build())
+                .build();
+        var chatClient = org.springframework.ai.chat.client.ChatClient.builder(model)
+                .defaultSystem(systemPrompt).build();
         try {
-            ChatResponse response = restClient.post()
-                    .uri(properties.apiUrl())
-                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + properties.apiKey())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(ChatResponse.class);
-
-            if (response == null || response.choices() == null || response.choices().isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "大模型 API 没有返回结果");
+            List<org.springframework.ai.chat.messages.Message> messages = new ArrayList<>();
+            for (var turn : history) {
+                messages.add(new org.springframework.ai.chat.messages.UserMessage(turn.user()));
+                messages.add(new org.springframework.ai.chat.messages.AssistantMessage(turn.assistant()));
             }
-
-            Message message = response.choices().get(0).message();
-            if (message == null || message.content() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "大模型 API 返回格式异常");
+            messages.add(new org.springframework.ai.chat.messages.UserMessage(message));
+            var response = chatClient.prompt().messages(messages).call().chatResponse();
+            if (response == null || response.getResult() == null
+                    || response.getResult().getOutput().getText() == null) {
+                throw new ChatFailure(HttpStatus.BAD_GATEWAY, "INVALID_MODEL_RESPONSE", "模型服务返回格式异常");
             }
-
-            return message.content();
+            var usage = response.getMetadata().getUsage();
+            return new ChatResult(response.getResult().getOutput().getText(),
+                    response.getMetadata().getModel(),
+                    usage == null ? null : new Usage(usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens()),
+                    response.getResult().getMetadata().getFinishReason());
         } catch (RestClientResponseException ex) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_GATEWAY,
-                    "大模型 API 调用失败：" + ex.getResponseBodyAsString(),
-                    ex
-            );
+            org.slf4j.LoggerFactory.getLogger(LargeModelClient.class)
+                    .warn("Model API HTTP status={}", ex.getStatusCode().value());
+            throw new ChatFailure(HttpStatus.BAD_GATEWAY, "MODEL_HTTP_ERROR", "模型服务调用失败，请稍后重试");
+        } catch (ResourceAccessException ex) {
+            Throwable cause = ex;
+            while (cause != null) {
+                if (cause instanceof SocketTimeoutException) {
+                    throw new ChatFailure(HttpStatus.GATEWAY_TIMEOUT, "MODEL_TIMEOUT", "模型服务响应超时");
+                }
+                cause = cause.getCause();
+            }
+            throw new ChatFailure(HttpStatus.BAD_GATEWAY, "MODEL_CONNECTION_ERROR", "无法连接模型服务");
+        } catch (org.springframework.ai.retry.NonTransientAiException | org.springframework.ai.retry.TransientAiException ex) {
+            throw new ChatFailure(HttpStatus.BAD_GATEWAY, "MODEL_HTTP_ERROR", "模型服务调用失败，请稍后重试");
+        } catch (RestClientException ex) {
+            throw new ChatFailure(HttpStatus.BAD_GATEWAY, "INVALID_MODEL_RESPONSE", "模型服务返回格式异常");
         }
     }
 
-    private record ChatRequest(String model, List<Message> messages, Double temperature) {
-    }
+    public record ChatResult(String reply, String model, Usage usage, String finishReason) {}
+    public record Usage(@JsonProperty("prompt_tokens") Integer promptTokens,
+                        @JsonProperty("completion_tokens") Integer completionTokens,
+                        @JsonProperty("total_tokens") Integer totalTokens) {}
+    private record ModelResponse(String model, List<Choice> choices, Usage usage) {}
+    private record Choice(Message message, @JsonProperty("finish_reason") String finishReason) {}
+    private record Message(String content) {}
 
-    private record ChatResponse(List<Choice> choices) {
-    }
-
-    private record Choice(Message message) {
-    }
-
-    private record Message(String role, String content) {
+    public static class ChatFailure extends RuntimeException {
+        public final HttpStatus status;
+        public final String code;
+        public ChatFailure(HttpStatus status, String code, String message) {
+            super(message); this.status = status; this.code = code;
+        }
     }
 }

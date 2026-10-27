@@ -1,21 +1,23 @@
 package com.example.chat.controller;
 
-import com.example.chat.service.LargeModelClient;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import com.example.chat.service.ConversationService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class ChatController {
+    private final ConversationService client;
+    public ChatController(ConversationService client) { this.client = client; }
 
-    private final LargeModelClient largeModelClient;
-
-    public ChatController(LargeModelClient largeModelClient) {
-        this.largeModelClient = largeModelClient;
+    @PostMapping("/api/chat")
+    public ConversationService.Result chat(@Valid @RequestBody ChatInput input) {
+        return client.chat(input.conversationId(), input.message());
     }
 
-    @PostMapping("/chat")
-    public String chat(@RequestBody String msg) {
-        return largeModelClient.chat(msg);
-    }
+    public record ChatInput(
+            @jakarta.validation.constraints.Pattern(regexp = "[A-Za-z0-9_-]{1,64}", message = "conversationId 格式无效") String conversationId,
+            @NotBlank(message = "message 不能为空")
+            @Size(max = 8000, message = "message 不能超过 8000 个字符") String message) {}
 }

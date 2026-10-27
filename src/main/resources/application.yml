@@ -2,8 +2,27 @@ server:
   port: 8080
 
 llm:
-  # 默认使用 OpenAI 兼容 Chat Completions 协议；其他兼容厂商只需替换 URL、KEY 和模型名。
   api-url: ${LLM_API_URL:https://api.openai.com/v1/chat/completions}
   api-key: ${LLM_API_KEY:}
-  model: ${LLM_MODEL:gpt-4o-mini}
-  temperature: ${LLM_TEMPERATURE:0.7}
+  model: ${LLM_MODEL:gpt-6-luna}
+  # 不支持温度参数的模型可设置为空字符串，省略此参数。
+  temperature: ${LLM_TEMPERATURE:}
+  max-completion-tokens: ${LLM_MAX_COMPLETION_TOKENS:1024}
+  connect-timeout-ms: ${LLM_CONNECT_TIMEOUT_MS:5000}
+  read-timeout-ms: ${LLM_READ_TIMEOUT_MS:60000}
+
+customer-service:
+  system-prompt: ${CUSTOMER_SERVICE_PROMPT:你是专业、耐心的 AI 客服。默认使用中文，先理解问题再给出简洁可执行的步骤。缺少信息时主动询问。不得编造订单状态、退款政策、价格或已完成的操作；没有业务系统查询结果时明确说明无法确认。不要索取密码、验证码或 API 密钥。复杂争议建议转人工处理。}
+
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+chat:
+  history:
+    max-rounds: ${CHAT_MAX_ROUNDS:5}
+    context-tokens: ${CHAT_CONTEXT_TOKENS:8192}
+    ttl-seconds: ${CHAT_HISTORY_TTL_SECONDS:86400}
