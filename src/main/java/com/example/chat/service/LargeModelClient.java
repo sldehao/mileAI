@@ -64,23 +64,7 @@ public class LargeModelClient {
         if (properties.apiKey() == null || properties.apiKey().isBlank()) {
             throw new ChatFailure(HttpStatus.SERVICE_UNAVAILABLE, "MODEL_NOT_CONFIGURED", "模型服务尚未配置");
         }
-        var options = org.springframework.ai.openai.OpenAiChatOptions.builder()
-                .model(properties.model()).temperature(properties.temperature())
-                .maxCompletionTokens(properties.maxCompletionTokens()).build();
-        URI endpoint = URI.create(properties.apiUrl());
-        String path = endpoint.getRawPath();
-        if (path == null || path.isBlank()) path = "/v1/chat/completions";
-        var api = org.springframework.ai.openai.api.OpenAiApi.builder()
-                .baseUrl(endpoint.getScheme() + "://" + endpoint.getRawAuthority())
-                .completionsPath(path)
-                .apiKey(properties.apiKey())
-                .restClientBuilder(client.mutate()).build();
-        var model = org.springframework.ai.openai.OpenAiChatModel.builder()
-                .openAiApi(api).defaultOptions(options)
-                .retryTemplate(org.springframework.retry.support.RetryTemplate.builder().maxAttempts(1).build())
-                .build();
-        var chatClient = org.springframework.ai.chat.client.ChatClient.builder(model)
-                .defaultSystem(systemPrompt).build();
+        var chatClient = buildChatClient();
         try {
             List<org.springframework.ai.chat.messages.Message> messages = new ArrayList<>();
             for (var turn : history) {
@@ -116,6 +100,53 @@ public class LargeModelClient {
         } catch (RestClientException ex) {
             throw new ChatFailure(HttpStatus.BAD_GATEWAY, "INVALID_MODEL_RESPONSE", "模型服务返回格式异常");
         }
+    }
+
+    private org.springframework.web.reactive.function.client.WebClient.Builder streamWebClient() {
+        var builder = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofMillis(properties.connectTimeoutMs()));
+        String proxy = System.getenv("LLM_PROXY_URL");
+        if (proxy != null && !proxy.isBlank()) {
+            URI uri = URI.create(proxy);
+            builder.proxy(java.net.ProxySelector.of(new java.net.InetSocketAddress(uri.getHost(), uri.getPort())));
+        }
+        return org.springframework.web.reactive.function.client.WebClient.builder()
+                .clientConnector(new org.springframework.http.client.reactive.JdkClientHttpConnector(builder.build()));
+    }
+
+    private org.springframework.ai.chat.client.ChatClient buildChatClient() {
+        var options = org.springframework.ai.openai.OpenAiChatOptions.builder()
+                .model(properties.model()).temperature(properties.temperature())
+                .maxCompletionTokens(properties.maxCompletionTokens()).build();
+        URI endpoint = URI.create(properties.apiUrl());
+        String path = endpoint.getRawPath();
+        if (path == null || path.isBlank()) path = "/v1/chat/completions";
+        var api = org.springframework.ai.openai.api.OpenAiApi.builder()
+                .baseUrl(endpoint.getScheme() + "://" + endpoint.getRawAuthority())
+                .completionsPath(path)
+                .apiKey(properties.apiKey())
+                .restClientBuilder(client.mutate()).webClientBuilder(streamWebClient()).build();
+        var model = org.springframework.ai.openai.OpenAiChatModel.builder()
+                .openAiApi(api).defaultOptions(options)
+                .retryTemplate(org.springframework.retry.support.RetryTemplate.builder().maxAttempts(1).build())
+                .build();
+        return org.springframework.ai.chat.client.ChatClient.builder(model)
+                .defaultSystem(systemPrompt).build();
+    }
+
+    public reactor.core.publisher.Flux<String> stream(String message, List<ConversationService.Turn> history) {
+        return reactor.core.publisher.Flux.defer(() -> {
+            if (properties.apiKey() == null || properties.apiKey().isBlank())
+                return reactor.core.publisher.Flux.error(new ChatFailure(HttpStatus.SERVICE_UNAVAILABLE,"MODEL_NOT_CONFIGURED","模型服务尚未配置"));
+            List<org.springframework.ai.chat.messages.Message> messages = new ArrayList<>();
+            for (var turn : history) {
+                messages.add(new org.springframework.ai.chat.messages.UserMessage(turn.user()));
+                messages.add(new org.springframework.ai.chat.messages.AssistantMessage(turn.assistant()));
+            }
+            messages.add(new org.springframework.ai.chat.messages.UserMessage(message));
+            return buildChatClient().prompt().messages(messages).stream().content()
+                    .timeout(java.time.Duration.ofMillis(properties.readTimeoutMs()));
+        });
     }
 
     public record ChatResult(String reply, String model, Usage usage, String finishReason) {}

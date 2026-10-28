@@ -12,8 +12,15 @@ public class ChatController {
     public ChatController(ConversationService client) { this.client = client; }
 
     @PostMapping("/api/chat")
-    public ConversationService.Result chat(@Valid @RequestBody ChatInput input) {
-        return client.chat(input.conversationId(), input.message());
+    public reactor.core.publisher.Mono<ConversationService.Result> chat(@Valid @RequestBody ChatInput input) {
+        return reactor.core.publisher.Mono.fromCallable(() -> client.chat(input.conversationId(), input.message()))
+                .subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic());
+    }
+
+    @PostMapping(value="/api/chat/stream", produces="text/event-stream")
+    public reactor.core.publisher.Flux<org.springframework.http.codec.ServerSentEvent<ConversationService.StreamEvent>> stream(
+            @Valid @RequestBody ChatInput input) {
+        return client.stream(input.conversationId(),input.message());
     }
 
     public record ChatInput(

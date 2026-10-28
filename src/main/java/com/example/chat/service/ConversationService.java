@@ -17,6 +17,14 @@ public class ConversationService {
     private final ObjectMapper json;
     private final int rounds, contextTokens;
     private final Duration ttl;
+    @Value("${chat.governance.stream-timeout-seconds:120}")
+    private long streamTimeoutSeconds=120;
+    @jakarta.annotation.PostConstruct
+    void validateTimeout() {
+        if(streamTimeoutSeconds<1 || streamTimeoutSeconds>150)
+            throw new IllegalArgumentException("流式总超时必须为 1 到 150 秒，为 Redis 锁释放预留时间");
+    }
+    private final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(getClass());
     public record Turn(String user, String assistant) {}
     public record Result(String conversationId, String reply, String model, Usage usage, String finishReason) {}
     public ConversationService(StringRedisTemplate redis, LargeModelClient model, ObjectMapper json,
@@ -37,7 +45,7 @@ public class ConversationService {
             String stored=redis.opsForValue().get(key);
             List<Turn> history=stored == null ? new ArrayList<>() :
                     new ArrayList<>(Arrays.asList(json.readValue(stored,Turn[].class)));
-            List<Turn> selected=select(history,message);
+                List<Turn> selected=select(history,message);
             ChatResult answer=model.chat(message,selected);
             selected.add(new Turn(message,answer.reply()));
             if (selected.size()>rounds) selected=new ArrayList<>(selected.subList(selected.size()-rounds,selected.size()));
@@ -59,6 +67,72 @@ public class ConversationService {
             }
         }
     }
+            private record Session(String id,String key,String lock,String owner,List<Turn> history) {}
+    public record StreamEvent(String conversationId,String text,String code) {}
+    private Session open(String id,String message) throws Exception {
+        String key="chat:history:"+id, lock=key+":lock", owner=UUID.randomUUID().toString();
+        if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(lock,owner,Duration.ofMinutes(3))))
+            throw new ChatFailure(HttpStatus.CONFLICT,"CONVERSATION_BUSY","该会话正在处理请求");
+        try {
+            String stored=redis.opsForValue().get(key);
+            List<Turn> history=stored == null ? List.of() : Arrays.asList(json.readValue(stored,Turn[].class));
+            return new Session(id,key,lock,owner,select(history,message));
+        } catch (Exception ex) {
+            release(new Session(id,key,lock,owner,List.of()));
+            throw ex;
+        }
+    }
+    private void release(Session s) {
+        try { redis.execute(new DefaultRedisScript<>("if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",Long.class),List.of(s.lock()),s.owner()); }
+        catch (org.springframework.dao.DataAccessException ex) { log.warn("Redis lock cleanup failed; lock will expire"); }
+    }
+    private void save(Session s,String message,String reply) throws Exception {
+        var history=new ArrayList<>(s.history());
+        history.add(new Turn(message,reply));
+        if(history.size()>rounds) history=new ArrayList<>(history.subList(history.size()-rounds,history.size()));
+        Long saved=redis.execute(new DefaultRedisScript<>(
+                "if redis.call('get',KEYS[2]) == ARGV[1] then redis.call('set',KEYS[1],ARGV[2],'EX',ARGV[3]); return 1 else return 0 end",Long.class),
+                List.of(s.key(),s.lock()),s.owner(),json.writeValueAsString(history),Long.toString(ttl.toSeconds()));
+        if(!Long.valueOf(1).equals(saved)) throw new ChatFailure(HttpStatus.CONFLICT,"CONVERSATION_EXPIRED","会话已超时");
+    }
+    public reactor.core.publisher.Flux<org.springframework.http.codec.ServerSentEvent<StreamEvent>> stream(String conversationId,String message) {
+        String id=conversationId == null ? UUID.randomUUID().toString() : conversationId;
+        var scheduler=reactor.core.scheduler.Schedulers.boundedElastic();
+        return reactor.core.publisher.Flux.defer(() -> {
+            StringBuilder answer=new StringBuilder();
+            return reactor.core.publisher.Flux.usingWhen(
+                reactor.core.publisher.Mono.fromCallable(() -> open(id,message)).subscribeOn(scheduler),
+                session -> reactor.core.publisher.Flux.concat(
+                    reactor.core.publisher.Mono.just(event("start",id,"",null)),
+                    model.stream(message,session.history()).map(text -> {
+                        answer.append(text);
+                        return event("delta",id,text,null);
+                    }).takeUntilOther(reactor.core.publisher.Mono.delay(Duration.ofSeconds(streamTimeoutSeconds))
+                        .flatMap(tick -> reactor.core.publisher.Mono.error(new java.util.concurrent.TimeoutException()))),
+                    reactor.core.publisher.Mono.fromCallable(() -> {
+                        if(answer.isEmpty()) throw new IllegalStateException("Empty model response");
+                        save(session,message,answer.toString());
+                        return event("done",id,"",null);
+                    }).subscribeOn(scheduler)),
+                session -> reactor.core.publisher.Mono.fromRunnable(() -> release(session)).subscribeOn(scheduler),
+                (session,error) -> reactor.core.publisher.Mono.fromRunnable(() -> release(session)).subscribeOn(scheduler),
+                session -> reactor.core.publisher.Mono.fromRunnable(() -> release(session)).subscribeOn(scheduler));
+        }).onErrorResume(ex -> {
+            Throwable cause=reactor.core.Exceptions.unwrap(ex);
+            while(cause.getCause()!=null && !(cause instanceof ChatFailure)
+                    && !(cause instanceof java.util.concurrent.TimeoutException)
+                    && !(cause instanceof org.springframework.dao.DataAccessException)) cause=cause.getCause();
+            String code=cause instanceof ChatFailure failure ? failure.code :
+                    cause instanceof java.util.concurrent.TimeoutException ? "MODEL_TIMEOUT" :
+                    cause instanceof org.springframework.dao.DataAccessException ? "HISTORY_UNAVAILABLE" : "STREAM_FAILED";
+            log.warn("SSE failed code={} exceptionType={}",code,cause.getClass().getSimpleName());
+            return reactor.core.publisher.Mono.just(event("error",id,"流式请求失败，请稍后重试",code));
+        });
+    }
+    private org.springframework.http.codec.ServerSentEvent<StreamEvent> event(String name,String id,String text,String code) {
+        return org.springframework.http.codec.ServerSentEvent.<StreamEvent>builder(new StreamEvent(id,text,code)).event(name).build();
+    }
+
     List<Turn> select(List<Turn> history,String message) {
         long budget=model.baseBudget(message);
         if (budget>contextTokens) throw new ChatFailure(HttpStatus.BAD_REQUEST,"TOKEN_BUDGET_EXCEEDED","当前问题与系统提示词超过上下文预算");
