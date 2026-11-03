@@ -22,7 +22,38 @@ spring:
       password: ${REDIS_PASSWORD:}
       timeout: 2s
 chat:
+  governance:
+    requests-per-minute: ${CHAT_REQUESTS_PER_MINUTE:60}
+    max-concurrent: ${CHAT_MAX_CONCURRENT:8}
+    stream-timeout-seconds: ${CHAT_STREAM_TIMEOUT_SECONDS:120}
   history:
     max-rounds: ${CHAT_MAX_ROUNDS:5}
     context-tokens: ${CHAT_CONTEXT_TOKENS:8192}
     ttl-seconds: ${CHAT_HISTORY_TTL_SECONDS:86400}
+
+# 每实例限流；多实例部署需使用网关或共享限流器。
+
+faq:
+  import:
+    chunk-size: ${FAQ_CHUNK_SIZE:600}
+    overlap: ${FAQ_CHUNK_OVERLAP:80}
+    directory: ${FAQ_IMPORT_DIRECTORY:./data/faq-imports}
+
+# Enable explicitly after starting pgvector; existing chat remains independent.
+# Separate prefix keeps the existing faq.import configuration unchanged.
+---
+faq:
+  vector:
+    enabled: ${FAQ_VECTOR_ENABLED:false}
+    jdbc-url: ${FAQ_VECTOR_JDBC_URL:jdbc:postgresql://localhost:5433/faq}
+    username: ${FAQ_VECTOR_USERNAME:faq}
+    password: ${FAQ_VECTOR_PASSWORD:}
+    embedding-url: ${EMBEDDING_API_URL:https://api.openai.com/v1/embeddings}
+    api-key: ${EMBEDDING_API_KEY:${LLM_API_KEY:}}
+    model: ${EMBEDDING_MODEL:text-embedding-3-small}
+    dimensions: ${EMBEDDING_DIMENSIONS:1536}
+    text-mode: ${FAQ_VECTOR_TEXT_MODE:question-answer}
+  rag:
+    top-k: ${RAG_TOP_K:5}
+    min-score: ${RAG_MIN_SCORE:0.45}
+    context-bytes: ${RAG_CONTEXT_BYTES:12000}
