@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 客服 · WebSocket 测试</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182234;font:15px/1.6 system-ui,-apple-system,sans-serif}main{max-width:960px;margin:32px auto;padding:0 20px}h1{font-size:26px;margin:0}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.muted{color:#6b778b;font-size:13px}.badge{padding:5px 12px;border-radius:20px;background:#e4e8ef}.online{background:#d8f5e8;color:#166443}.panel{background:white;border:1px solid #dce2ea;border-radius:14px;padding:20px;margin-bottom:16px}.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}label{flex:1;min-width:180px;font-size:13px;color:#536078}input,textarea{display:block;width:100%;padding:10px;border:1px solid #cbd3df;border-radius:8px;font:inherit;color:#182234;margin-top:5px}button{padding:11px 16px;border:0;border-radius:8px;background:#235cda;color:white;cursor:pointer;font:inherit}button.secondary{background:#e9edf4;color:#26364e}button:disabled{opacity:.45;cursor:not-allowed}#messages{height:390px;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:6px}.bubble{max-width:85%;padding:12px 16px;border-radius:12px;background:#edf1f7;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:#235cda;color:white}.assistant{align-self:flex-start}.meta{display:block;font-size:11px;opacity:.7;margin-bottom:5px}.error{color:#a52e3b;background:#fff1f2}.composer{margin-top:18px}textarea{resize:vertical;min-height:85px}.actions{display:flex;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}details{font-size:13px}pre{max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:#536078}#notice{min-height:24px;margin-top:8px} @media(max-width:600px){main{margin:16px auto}.bubble{max-width:95%}#messages{height:350px}header{align-items:start;gap:8px}}
+</style>
+</head>
+<body><main>
+<header><div><h1>AI 客服测试台</h1><div class="muted">WebSocket · 多轮对话 · 流式回答</div></div><span id="status" class="badge" role="status">未连接</span></header>
+<section class="panel"><div class="row">
+<label>WebSocket 地址<input id="url" aria-label="WebSocket 地址"></label>
+<button id="connect">连接</button><button id="disconnect" class="secondary" disabled>断开</button>
+</div><div class="row" style="margin-top:14px"><label>会话 ID<input id="conversation" maxlength="64" placeholder="留空自动创建"></label><button id="newChat" class="secondary">新会话</button></div>
+<div class="muted" style="margin-top:8px">同一会话 ID 复用历史；修改地址后需要重新连接。无需输入 API 密钥。</div>
+</section>
+<section class="panel"><div id="messages" aria-label="聊天记录"><div id="welcome" class="muted">连接后发送问题。可以先说“我叫小林”，再问“我叫什么？”验证多轮记忆。</div></div>
+<div class="composer"><label>你的问题<textarea id="question" maxlength="8000" placeholder="输入问题，Enter 发送，Shift + Enter 换行"></textarea></label>
+<div class="actions"><span class="muted">回答会逐块显示</span><div><button id="stop" class="secondary" disabled>停止生成</button> <button id="send" disabled>发送</button></div></div>
+<div id="notice" class="muted" role="status"></div></div></section>
+<details class="panel"><summary>查看最近的通信事件</summary><pre id="events"></pre></details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let socket=null,heartbeat=null,active=null,answer=null,lines=[];
+const uid=()=> 'r-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
+$('url').value=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/chat';
+function notice(text){$('notice').textContent=text;}
+function log(text){lines.push(text);if(lines.length>100)lines.shift();$('events').textContent=lines.join('\n');}
+function controls(){const open=socket?.readyState===WebSocket.OPEN;
+$('connect').disabled=!!socket;$('disconnect').disabled=!socket;$('send').disabled=!open||!!active;
+$('stop').disabled=!open||!active;$('conversation').disabled=!!active;$('newChat').disabled=!!active;}
+function bubble(text,kind,label){$('welcome')?.remove();const box=document.createElement('div');box.className='bubble '+kind;
+const meta=document.createElement('span');meta.className='meta';meta.textContent=label;box.append(meta);
+const content=document.createElement('span');content.textContent=text;box.append(content);$('messages').append(box);scroll();return {box,meta,content};}
+function scroll(){$('messages').scrollTop=$('messages').scrollHeight;}
+function finish(label){if(answer)answer.meta.textContent=label;active=null;answer=null;controls();}
+function sendObject(data){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));}
+$('connect').onclick=()=>{
+let url;try{url=new URL($('url').value);if(!['ws:','wss:'].includes(url.protocol))throw Error();}catch{notice('请输入有效的 ws:// 或 wss:// 地址');return;}
+const current=new WebSocket(url);socket=current;$('status').textContent='连接中';controls();
+current.onopen=()=>{if(socket!==current)return;$('status').textContent='已连接';$('status').className='badge online';notice('连接成功，可以发送问题');controls();
+heartbeat=setInterval(()=>sendObject({type:'ping',requestId:uid()}),30000);};
+current.onmessage=event=>{if(socket!==current)return;let data;try{data=JSON.parse(event.data);}catch{log('收到无法解析的消息');return;}
+if(data.type!=='pong')log(JSON.stringify(data));
+if(data.requestId!==active)return;
+if(data.type==='start'){$('conversation').value=data.conversationId;notice('正在生成…');}
+if(data.type==='delta'){if(answer)answer.content.textContent+=data.text||'';scroll();}
+if(data.type==='done'){notice('回答完成，历史已保存');finish('AI 客服 · 已完成');}
+if(data.type==='cancelled'){notice('已停止；未完成回答不作为完整历史保存');finish('AI 客服 · 已停止');}
+if(data.type==='error'){if(answer){answer.box.classList.add('error');answer.content.textContent+='\n'+(data.text||'请求失败');}notice('错误：'+data.code);finish('AI 客服 · 失败');}};
+current.onerror=()=>{notice('连接失败，请检查服务是否启动、端口与 WebSocket 地址');};
+current.onclose=()=>{if(socket!==current)return;clearInterval(heartbeat);socket=null;$('status').textContent='已断开';$('status').className='badge';if(active)finish('AI 客服 · 连接中断');notice('连接已断开；重连后可使用相同会话 ID 继续，未完成请求不会自动重发');controls();};
+};
+$('disconnect').onclick=()=>socket?.close();
+$('send').onclick=()=>{if(active||socket?.readyState!==WebSocket.OPEN)return;const message=$('question').value.trim();const cid=$('conversation').value.trim();
+if(!message){notice('请先输入问题');return;}if(cid&&!/^[A-Za-z0-9_-]{1,64}$/.test(cid)){notice('会话 ID 仅允许字母、数字、横线和下划线，最多 64 位');return;}
+active=uid();bubble(message,'user','你');answer=bubble('','assistant','AI 客服 · 正在生成');$('question').value='';controls();notice('等待模型响应…');
+sendObject({type:'chat',requestId:active,conversationId:cid||null,message});};
+$('stop').onclick=()=>{if(active){sendObject({type:'cancel',requestId:active});$('stop').disabled=true;notice('正在停止…');}};
+$('newChat').onclick=()=>{if(active)return;$('conversation').value='';$('messages').replaceChildren();notice('已新建会话，下次发送时生成新 ID；旧会话历史不会删除');};
+$('question').onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();$('send').click();}};
+window.addEventListener('beforeunload',()=>{clearInterval(heartbeat);socket?.close();});
+controls();
+</script></body></html>

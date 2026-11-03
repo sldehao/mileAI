@@ -1,0 +1,18 @@
+services:
+  pgvector:
+    image: pgvector/pgvector:0.8.1-pg16
+    environment:
+      POSTGRES_DB: faq
+      POSTGRES_USER: faq
+      POSTGRES_PASSWORD: ${FAQ_VECTOR_PASSWORD:?Set FAQ_VECTOR_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - faq-pgvector-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U faq -d faq"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  faq-pgvector-data:

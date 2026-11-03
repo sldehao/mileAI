@@ -61,6 +61,14 @@ public class LargeModelClient {
     public ChatResult chat(String message) { return chat(message, List.of()); }
 
     public ChatResult chat(String message, List<ConversationService.Turn> history) {
+        return chatWithPrompt(message, history, systemPrompt);
+    }
+
+    public ChatResult groundedChat(String instructions, String message) {
+        return chatWithPrompt(message, List.of(), instructions);
+    }
+
+    private ChatResult chatWithPrompt(String message, List<ConversationService.Turn> history, String instructions) {
         if (properties.apiKey() == null || properties.apiKey().isBlank()) {
             throw new ChatFailure(HttpStatus.SERVICE_UNAVAILABLE, "MODEL_NOT_CONFIGURED", "模型服务尚未配置");
         }
@@ -72,7 +80,7 @@ public class LargeModelClient {
                 messages.add(new org.springframework.ai.chat.messages.AssistantMessage(turn.assistant()));
             }
             messages.add(new org.springframework.ai.chat.messages.UserMessage(message));
-            var response = chatClient.prompt().messages(messages).call().chatResponse();
+            var response = chatClient.prompt().system(instructions).messages(messages).call().chatResponse();
             if (response == null || response.getResult() == null
                     || response.getResult().getOutput().getText() == null) {
                 throw new ChatFailure(HttpStatus.BAD_GATEWAY, "INVALID_MODEL_RESPONSE", "模型服务返回格式异常");
