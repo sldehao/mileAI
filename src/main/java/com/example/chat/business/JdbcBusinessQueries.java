@@ -14,7 +14,7 @@ public final class JdbcBusinessQueries implements BusinessQueries {
     }
     public Result<AfterSales> queryAfterSales(User user,String no) {
         return query(user,no,"SELECT a.after_sales_no,a.order_no,a.status,a.latest_progress,a.next_action,a.updated_at FROM cs_after_sales a JOIN cs_orders o ON a.order_no=o.order_no AND a.user_id=o.user_id WHERE a.after_sales_no=? AND a.user_id=?",
-            r -> new AfterSales(r.getString(1),r.getString(2),AfterSalesStatus.valueOf(r.getString(3)),r.getString(4),r.getString(5),time(r,6)));
+            r -> new AfterSales(r.getString(1),r.getString(2),AfterSalesStatus.valueOf(r.getString(3)),com.example.chat.security.SensitiveData.redact(r.getString(4)),com.example.chat.security.SensitiveData.redact(r.getString(5)),time(r,6)));
     }
     private static String time(ResultSet r,int column) throws SQLException {
         return r.getTimestamp(column,java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))).toInstant().toString();

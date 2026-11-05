@@ -30,7 +30,7 @@ public class ApiTrafficFilter implements WebFilter {
     }
     private synchronized void release() { active--; }
     public Mono<Void> filter(ServerWebExchange exchange,WebFilterChain chain) {
-        if(!exchange.getRequest().getPath().value().startsWith("/api/chat")) return chain.filter(exchange);
+        if(!exchange.getRequest().getPath().value().startsWith("/api/chat") && !exchange.getRequest().getPath().value().startsWith("/api/business")) return chain.filter(exchange);
         return Mono.defer(() -> {
             String id=UUID.randomUUID().toString();
             exchange.getResponse().getHeaders().set("X-Request-Id",id);

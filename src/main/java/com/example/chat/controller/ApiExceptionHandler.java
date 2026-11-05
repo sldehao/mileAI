@@ -17,6 +17,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(org.springframework.web.server.ServerWebInputException.class)
     public ResponseEntity<ErrorBody> reactiveMalformed() { return malformed(); }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ErrorBody> status(org.springframework.web.server.ResponseStatusException ex) {
+        int code=ex.getStatusCode().value();
+        String label=switch(code) {case 401 -> "UNAUTHENTICATED";case 403 -> "FORBIDDEN";case 404 -> "NOT_FOUND";case 409 -> "CONFLICT";default -> "REQUEST_FAILED";};
+        return ResponseEntity.status(ex.getStatusCode()).body(new ErrorBody(label,"请求未完成，请检查身份、参数或任务状态"));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorBody> unexpected(Exception ex) {
         org.slf4j.LoggerFactory.getLogger(getClass()).error("Unhandled API error type={}",ex.getClass().getSimpleName());
