@@ -1,0 +1,5 @@
+customer-service:
+  business:
+    jdbc-url: ${BUSINESS_MYSQL_URL:jdbc:mysql://127.0.0.1:3306/customer_service}
+    username: ${BUSINESS_MYSQL_USERNAME}
+    password: ${BUSINESS_MYSQL_PASSWORD}
