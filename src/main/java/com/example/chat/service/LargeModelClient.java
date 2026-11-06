@@ -10,11 +10,19 @@ import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.util.*;
 
+/**
+ * 聊天模型适配层：统一封装普通对话、RAG 判断和工具调用；不负责业务数据授权。
+ */
 @Service
 public class LargeModelClient {
     private final LlmProperties properties;
     private final RestClient client;
 
+    /**
+     *  构造 LargeModelClient
+     * @param properties 模型服务配置
+     * @param builder RestClient.Builder
+     */
     @org.springframework.beans.factory.annotation.Autowired
     public LargeModelClient(LlmProperties properties, RestClient.Builder builder) {
         this.properties = properties;
@@ -52,9 +60,15 @@ public class LargeModelClient {
     @org.springframework.beans.factory.annotation.Value("${customer-service.system-prompt}")
     private String systemPrompt = "你是专业的 AI 客服。不得编造订单、政策或查询结果。";
 
+    /**
+     * 用 UTF-8 字节数加固定开销保守估计上下文占用；不是模型 tokenizer 的精确 Token 数。
+     */
     public static long estimate(String text) {
         return text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length + 16L;
     }
+    /**
+     * 计算系统提示、当前问题、预留输出和额外开销，为历史裁剪提供预算。
+     */
     public long baseBudget(String message) {
         return estimate(systemPrompt) + estimate(message) + properties.maxCompletionTokens() + 256L;
     }
@@ -64,11 +78,24 @@ public class LargeModelClient {
         return chatWithPrompt(message, history, systemPrompt);
     }
 
+    /**
+     * 使用 RAG 专用指令进行无历史调用，避免普通聊天历史干扰证据判断。
+     */
     public ChatResult groundedChat(String instructions, String message) {
         return chatWithPrompt(message, List.of(), instructions);
     }
 
+    /**
+     * 为本次模型请求附加工具回调；调用方负责白名单、用户身份和执行次数限制。
+     */
+    public ChatResult toolChat(String instructions, String message, org.springframework.ai.tool.ToolCallback[] tools) {
+        return chatWithPrompt(message, List.of(), instructions, tools);
+    }
     private ChatResult chatWithPrompt(String message, List<ConversationService.Turn> history, String instructions) {
+        return chatWithPrompt(message, history, instructions, new org.springframework.ai.tool.ToolCallback[0]);
+    }
+    private ChatResult chatWithPrompt(String message, List<ConversationService.Turn> history, String instructions,
+                                     org.springframework.ai.tool.ToolCallback[] tools) {
         if (properties.apiKey() == null || properties.apiKey().isBlank()) {
             throw new ChatFailure(HttpStatus.SERVICE_UNAVAILABLE, "MODEL_NOT_CONFIGURED", "模型服务尚未配置");
         }
@@ -80,7 +107,9 @@ public class LargeModelClient {
                 messages.add(new org.springframework.ai.chat.messages.AssistantMessage(turn.assistant()));
             }
             messages.add(new org.springframework.ai.chat.messages.UserMessage(message));
-            var response = chatClient.prompt().system(instructions).messages(messages).call().chatResponse();
+            var request = chatClient.prompt().system(instructions).messages(messages);
+            if (tools.length > 0) request.toolCallbacks(tools);
+            var response = request.call().chatResponse();
             if (response == null || response.getResult() == null
                     || response.getResult().getOutput().getText() == null) {
                 throw new ChatFailure(HttpStatus.BAD_GATEWAY, "INVALID_MODEL_RESPONSE", "模型服务返回格式异常");
@@ -122,6 +151,9 @@ public class LargeModelClient {
                 .clientConnector(new org.springframework.http.client.reactive.JdkClientHttpConnector(builder.build()));
     }
 
+    /**
+     * 根据当前配置构建 Spring AI 模型客户端，统一地址、模型参数和重试策略。
+     */
     private org.springframework.ai.chat.client.ChatClient buildChatClient() {
         var options = org.springframework.ai.openai.OpenAiChatOptions.builder()
                 .model(properties.model()).temperature(properties.temperature())
@@ -157,7 +189,13 @@ public class LargeModelClient {
         });
     }
 
+    /**
+     * 模型调用结果：包含回答、实际模型、Token 使用量和结束原因。
+     */
     public record ChatResult(String reply, String model, Usage usage, String finishReason) {}
+    /**
+     * 模型返回的 Token 统计；输入、输出和总量用于观察消耗，不等于实际账单。
+     */
     public record Usage(@JsonProperty("prompt_tokens") Integer promptTokens,
                         @JsonProperty("completion_tokens") Integer completionTokens,
                         @JsonProperty("total_tokens") Integer totalTokens) {}

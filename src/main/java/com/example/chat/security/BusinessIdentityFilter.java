@@ -11,14 +11,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.*;
 import reactor.core.publisher.Mono;
 
-/** Server-managed SHA-256 token digests mapped to business users. No client user-id trust. */
+/**
+ * 通过服务端配置的 SHA-256 令牌摘要确定业务用户，不信任客户端声明的用户 ID。
+ */
 @Component
 @Profile("mysql-tools")
 @Order(-200)
 public class BusinessIdentityFilter implements WebFilter {
     private final Map<String,String> identities = new HashMap<>();
     public BusinessIdentityFilter(@Value("${business.auth.identities:}") String config) {
-        if(config.isBlank()) return; // deny all when no credentials are provisioned
+        if(config.isBlank()) return; // 未配置任何凭据时默认拒绝所有业务访问，而不是允许匿名通过。
         for(String entry:config.split(",")) {
             String[] pair=entry.trim().split("=",2);
             if(pair.length!=2 || !pair[0].matches("[a-f0-9]{64}") || !pair[1].matches("[A-Za-z0-9_-]{1,128}"))

@@ -3,6 +3,9 @@ package com.example.chat.knowledge.vector;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
+/**
+ * 向量库与 Embedding 配置；模型、维度和文本模式共同决定向量空间。
+ */
 @ConfigurationProperties("faq.vector")
 public record VectorSettings(
         @DefaultValue("false") boolean enabled,

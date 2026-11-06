@@ -2,16 +2,24 @@ package com.example.chat.business;
 import java.sql.*;
 import static com.example.chat.business.BusinessQueries.*;
 
-/** SQL always filters ownership. No cached/fixture fallback on failure. */
+/**
+ * SQL 始终过滤数据归属；查询失败时不使用缓存或模拟数据冒充成功结果。
+ */
 public final class JdbcBusinessQueries implements BusinessQueries {
     @FunctionalInterface public interface Connections { Connection open() throws SQLException; }
     @FunctionalInterface private interface Mapping<T> { T read(ResultSet row) throws SQLException; }
     private final Connections connections;
     public JdbcBusinessQueries(Connections connections) { this.connections=connections; }
+    /**
+     * 使用订单号和用户 ID 双条件查询订单，防止知道编号即可越权。
+     */
     public Result<Order> queryOrder(User user,String no) {
         return query(user,no,"SELECT order_no,status,after_sales_no,updated_at FROM cs_orders WHERE order_no=? AND user_id=?",
             r -> new Order(r.getString(1),OrderStatus.valueOf(r.getString(2)),r.getString(3),time(r,4)));
     }
+    /**
+     * 关联订单校验售后归属，并在返回自由文本前脱敏。
+     */
     public Result<AfterSales> queryAfterSales(User user,String no) {
         return query(user,no,"SELECT a.after_sales_no,a.order_no,a.status,a.latest_progress,a.next_action,a.updated_at FROM cs_after_sales a JOIN cs_orders o ON a.order_no=o.order_no AND a.user_id=o.user_id WHERE a.after_sales_no=? AND a.user_id=?",
             r -> new AfterSales(r.getString(1),r.getString(2),AfterSalesStatus.valueOf(r.getString(3)),com.example.chat.security.SensitiveData.redact(r.getString(4)),com.example.chat.security.SensitiveData.redact(r.getString(5)),time(r,6)));
@@ -19,6 +27,9 @@ public final class JdbcBusinessQueries implements BusinessQueries {
     private static String time(ResultSet r,int column) throws SQLException {
         return r.getTimestamp(column,java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))).toInstant().toString();
     }
+    /**
+     * 共用 JDBC 查询模板：先校验身份和编号，再绑定参数；超时与故障分别映射结果码。
+     */
     private <T> Result<T> query(User user,String number,String sql,Mapping<T> mapping) {
         if(user==null || user.id()==null || user.id().isBlank()) return result(Code.UNAUTHENTICATED,null);
         if(number==null || !number.matches("[A-Za-z0-9_-]{1,64}")) return result(Code.INVALID_ARGUMENT,null);

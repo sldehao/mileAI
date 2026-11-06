@@ -7,10 +7,22 @@ import java.util.regex.Pattern;
 
 /** Deterministic, Unicode-safe text preprocessing. Chunk sizes are code points, not tokens. */
 public final class DocumentImporter {
+    /**
+     * 分块参数记录：块大小、重叠长度、计量单位和清洗版本，便于复现导入。
+     */
     public record Parameters(int chunkSize, int overlap, String unit, String cleaningVersion) {}
+    /**
+     * 清洗后的单条 FAQ，包含稳定编号、问题和答案。
+     */
     public record Faq(String id, String question, String answer) {}
+    /**
+     * 知识片段：记录所属 FAQ、序号、文本位置及来源，供向量化和引用使用。
+     */
     public record Chunk(String id, String faqId, int index, int start, int end,
                         String question, String text, String source) {}
+    /**
+     * 文档导入报告：包含文档标识、分块参数、统计信息以及生成的 FAQ 和片段。
+     */
     public record Report(String documentId, String source, Parameters parameters,
                          int faqCount, int chunkCount, int redactions, List<Faq> faqs, List<Chunk> chunks) {}
     private final int size, overlap;
@@ -25,6 +37,9 @@ public final class DocumentImporter {
         Pattern.compile("(?<![0-9])1[3-9][0-9]{9}(?![0-9])"),
         Pattern.compile("(?<![0-9])[1-9][0-9]{16}[0-9Xx](?![0-9])")
     );
+    /**
+     * 解析文档内容，完成清洗、敏感内容替换、FAQ 提取和重叠分块。
+     */
     public Report parse(String filename, String input) {
         String source=filename.replace('\\','/');
         source=source.substring(source.lastIndexOf('/')+1);

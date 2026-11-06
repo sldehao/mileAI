@@ -16,12 +16,24 @@ import java.util.*;
 import java.util.concurrent.Semaphore;
 import static org.springframework.http.HttpStatus.*;
 
+/**
+ * 知识向量接口：读取导入报告进行向量化入库，并提供 Top-K 检索。
+ */
 @RestController
 @ConditionalOnProperty(name="faq.vector.enabled",havingValue="true")
 public class KnowledgeVectorController {
+    /**
+     * 向量入库参数：用文档编号及分块参数定位已保存的导入报告。
+     */
     public record IndexRequest(@NotBlank @Pattern(regexp="[a-f0-9]{64}") String documentId,
+    /**
+     * 检索参数：query 为问题，topK 为返回上限，minScore 为相似度过滤阈值。
+     */
             @Min(100) @Max(4000) int chunkSize,@Min(0) @Max(3999) int overlap) {}
     public record SearchRequest(@NotBlank @Size(max=2000) String query,@Min(1) @Max(20) int topK,
+    /**
+     * 入库结果：返回写入数量、向量模型及维度。
+     */
             @DecimalMin("-1.0") @DecimalMax("1.0") double minScore) {}
     public record IndexResult(String documentId,int indexedChunks,String model,int dimensions) {}
     private final Path directory;

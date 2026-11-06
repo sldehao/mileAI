@@ -11,6 +11,9 @@ import java.util.*;
 import static org.springframework.http.HttpStatus.*;
 import com.example.chat.service.LargeModelClient.ChatFailure;
 
+/**
+ * 向量化客户端：将文字转换为向量，并校验数量、维度和数值；不生成聊天回答。
+ */
 @Component
 @ConditionalOnProperty(name="faq.vector.enabled", havingValue="true")
 public class EmbeddingClient {
@@ -18,6 +21,9 @@ public class EmbeddingClient {
     private final ObjectMapper mapper;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     public EmbeddingClient(VectorSettings settings, ObjectMapper mapper) { this.settings=settings; this.mapper=mapper; }
+    /**
+     * 批量请求文本向量，并验证响应与输入一一对应、维度正确且数值有效。
+     */
     public List<float[]> embed(List<String> texts) {
         if (settings.apiKey().isBlank()) throw new ChatFailure(SERVICE_UNAVAILABLE,"EMBEDDING_KEY_MISSING","请设置 EMBEDDING_API_KEY");
         // Conservative UTF-8 byte guard, not an exact tokenizer. Batches have at most 16 inputs.

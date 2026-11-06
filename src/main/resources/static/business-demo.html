@@ -1,18 +1,1 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 客服业务工具 Demo</title>
-<style>body{max-width:850px;margin:40px auto;padding:20px;font:16px system-ui;background:#f6f8fb;color:#203047}label{display:block;margin-top:20px}input,textarea,button{box-sizing:border-box;padding:12px;font:inherit}input,textarea{width:100%;border:1px solid #bac7d4;border-radius:8px}button{margin:12px 8px 0 0;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:18px;border-radius:8px}small{color:#566}</style>
-<h1>AI 客服业务工具 Demo</h1><p>自然语言查询 → 模型选择工具 → 身份与参数校验 → MySQL → 回答及调用轨迹</p>
-<small>需要启用 mysql-tools，并配置模型与业务身份。凭据仅保留在本页内存。每次提问独立，不保留多轮上下文。</small>
-<label>业务访问令牌（不是 LLM_API_KEY）<input id="token" type="password" autocomplete="off"></label>
-<label>问题<textarea id="message" rows="3">请查询订单 DEMO-ORDER-001，并查看关联售后的进度。</textarea></label>
-<button id="send">发送给 AI 客服</button><button id="clear">清除凭据及结果</button>
-<h2>客服回答</h2><pre id="reply">等待提问</pre><h2>本次工具调用</h2><pre id="trace">尚未调用</pre>
-<p>持久化轨迹和失败恢复使用 /api/business/workflows；本页面展示的是本次模型工具调用，不提供自动恢复。</p>
-<script>
-const $=id=>document.getElementById(id);
-$('clear').onclick=()=>{$('token').value='';$('reply').textContent='等待提问';$('trace').textContent='尚未调用';};
-$('send').onclick=async()=>{if(!$('token').value.trim()||!$('message').value.trim()){$('reply').textContent='请填写访问令牌和问题';return;}
-$('send').disabled=true;$('reply').textContent='查询中…';$('trace').textContent='等待调用结果';
-try{const r=await fetch('/api/business/agent/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('token').value.trim()},body:JSON.stringify({message:$('message').value})});const data=await r.json();
-$('reply').textContent=r.ok?data.reply:(data.message||data.code||('HTTP '+r.status));$('trace').textContent=JSON.stringify(data.calls||[],null,2);
-}catch(e){$('reply').textContent='请求失败，请检查服务状态';}finally{$('send').disabled=false;}};
-</script></html>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/chat.html"><title>AI 客服</title><p>业务查询已合并到统一客服页面。<a href="/chat.html">进入 AI 客服</a></p><script>location.replace('/chat.html');</script></html>

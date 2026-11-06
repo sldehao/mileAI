@@ -10,6 +10,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+/**
+ * 请求治理过滤器：限制请求速率及并发数，记录请求标识和耗时。
+ */
 @Component
 @Order(-100)
 public class ApiTrafficFilter implements WebFilter {

@@ -6,7 +6,9 @@ import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import java.util.*;
 
-/** Per-request dispatcher: fixed tool names, exact argument schema, trusted server user. */
+/**
+ * 请求级工具分发器：固定工具白名单、严格参数结构、服务端可信身份。
+ */
 public final class AllowedToolDispatcher {
     private final Map<String,ToolCallback> tools=new HashMap<>();
     private final ObjectMapper json=JsonMapper.builder().enable(com.fasterxml.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION).enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
@@ -17,6 +19,12 @@ public final class AllowedToolDispatcher {
             if(Set.of("query_order","query_after_sales").contains(name)) tools.put(name,cb);
         }
     }
+    /**
+     * 校验工具白名单及参数 JSON 后执行；拒绝额外字段、重复字段、非法编号和尾随内容。
+     * @param name 模型请求的工具名称
+     * @param arguments 模型生成的参数 JSON，不包含可信用户身份
+     * @return 业务查询结果的 JSON 字符串
+     */
     public String execute(String name,String arguments) {
         ToolCallback tool=tools.get(name);
         if(tool==null) throw new SecurityException("TOOL_NOT_ALLOWED");

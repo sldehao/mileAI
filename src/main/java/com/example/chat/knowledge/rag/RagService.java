@@ -11,10 +11,19 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.sql.SQLException;
 
+/**
+ * 检索增强问答服务：检索证据、让模型判断支持程度，并仅返回经校验的原文及引用。
+ */
 @Service
 @ConditionalOnProperty(name="faq.vector.enabled",havingValue="true")
 public class RagService {
+    /**
+     * 知识引用：保留文档及片段 ID、原文、检索分数和来源查询地址。
+     */
     public record Citation(int number,String documentId,String chunkId,String faqId,String source,String quote,double score,String url) {}
+    /**
+     * RAG 回答结果：answered 表示证据是否足够，reason 解释原因，citations 支持来源追溯。
+     */
     public record Answer(boolean answered,String answer,String reason,List<Citation> citations) {}
     public static final String NO_ANSWER="当前知识库没有足够的信息回答这个问题，请补充问题细节或联系人工客服。";
     private final EmbeddingClient embeddings;
@@ -34,6 +43,9 @@ public class RagService {
         this.embeddings=embeddings;this.repository=repository;this.model=model;this.mapper=mapper;
         this.instructions=prompt.getContentAsString(StandardCharsets.UTF_8);this.topK=topK;this.minScore=minScore;this.contextBytes=contextBytes;
     }
+    /**
+     * 检索相关证据，在上下文预算内交给模型选择；只接受命中集合内的引用 ID。
+     */
     public Answer answer(String question) throws Exception {
         repository.checkReady();
         var found=repository.search(embeddings.embed(List.of(question)).get(0),topK,minScore);
@@ -44,7 +56,7 @@ public class RagService {
             if(hit.documentId()==null || hit.text()==null || hit.text().isBlank() || allowed.containsKey(hit.chunkId())) continue;
             var entry=Map.of("chunkId",hit.chunkId(),"question",hit.question(),"text",hit.text());
             int bytes=mapper.writeValueAsBytes(entry).length;
-            if(used+bytes>contextBytes) continue; // Keep whole chunks and their conditions; never truncate evidence.
+            if(used+bytes>contextBytes) continue; // 保留完整片段及其适用条件，避免截断条件后改变证据含义。
             used+=bytes;allowed.put(hit.chunkId(),hit);evidence.add(entry);
         }
         if(allowed.isEmpty()) return noAnswer("NO_RELEVANT_KNOWLEDGE");
@@ -65,7 +77,7 @@ public class RagService {
             var hit=allowed.get(id.textValue());
             citations.add(new Citation(citations.size()+1,hit.documentId(),hit.chunkId(),hit.faqId(),hit.source(),hit.text(),hit.score(),"/api/knowledge/chunks/"+hit.chunkId()));
         }
-        // Return only stored evidence, never free-form model claims or model-supplied source metadata.
+        // 答案与引用均来自已存储证据，不直接信任模型生成的事实或来源信息。
         String answer=citations.stream().map(c -> c.quote()+" ["+c.number()+"]").collect(java.util.stream.Collectors.joining("\n\n"));
         return new Answer(true,answer,"SUPPORTED_BY_KNOWLEDGE",List.copyOf(citations));
     }

@@ -6,16 +6,26 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * 统一处理异常
+ */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    /**
+     * 统一错误响应：code 供程序判断，message 供用户阅读。
+     */
     public record ErrorBody(String code, String message) {}
+
+
 
     @ExceptionHandler(org.springframework.web.bind.support.WebExchangeBindException.class)
     public ResponseEntity<ErrorBody> reactiveValidation(org.springframework.web.bind.support.WebExchangeBindException ex) {
         return ResponseEntity.badRequest().body(new ErrorBody("INVALID_INPUT",ex.getFieldErrors().get(0).getDefaultMessage()));
     }
+
     @ExceptionHandler(org.springframework.web.server.ServerWebInputException.class)
     public ResponseEntity<ErrorBody> reactiveMalformed() { return malformed(); }
+
 
     @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
     public ResponseEntity<ErrorBody> status(org.springframework.web.server.ResponseStatusException ex) {

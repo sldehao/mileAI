@@ -4,7 +4,9 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import static com.example.chat.business.BusinessQueries.*;
 
-/** Create a fresh instance per authenticated request. Never register a mutable global user. */
+/**
+ * 每个已认证请求创建独立工具实例，避免共享可变用户状态导致串号。
+ */
 public final class CustomerServiceTools {
     private final BusinessQueries queries;
     private final User user;

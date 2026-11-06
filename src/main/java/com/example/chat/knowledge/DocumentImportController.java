@@ -13,7 +13,9 @@ import java.nio.*;
 import java.nio.charset.*;
 import java.nio.file.*;
 import static com.example.chat.service.LargeModelClient.ChatFailure;
-
+/**
+ *  文档导入控制器
+ */
 @RestController
 public class DocumentImportController {
     private final DocumentImporter importer;
@@ -26,6 +28,11 @@ public class DocumentImportController {
         this.importer=new DocumentImporter(size,overlap);
         this.mapper=mapper;this.directory=Path.of(directory);
     }
+    /**
+     *  上传文件
+     * @param file  文件
+     *
+     */
     @PostMapping(value="/api/knowledge/import",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public Mono<DocumentImporter.Report> upload(@RequestPart("file") FilePart file) {
         return DataBufferUtils.join(file.content(),1024*1024)

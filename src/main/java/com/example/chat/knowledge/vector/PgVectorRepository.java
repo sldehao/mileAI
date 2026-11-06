@@ -6,14 +6,23 @@ import org.springframework.stereotype.Repository;
 import java.sql.*;
 import java.util.*;
 
+/**
+ * pgvector 数据访问层：负责知识向量入库、相似度检索和引用来源查询。
+ */
 @Repository
 @ConditionalOnProperty(name="faq.vector.enabled",havingValue="true")
 public class PgVectorRepository {
+    /**
+     * 检索命中片段：包含文本、来源及相似度；分数不是答案正确的概率。
+     */
     public record Hit(String chunkId,String faqId,String source,String question,String text,double score,String documentId) {
         public Hit(String chunkId,String faqId,String source,String question,String text,double score) {
             this(chunkId,faqId,source,question,text,score,null);
         }
     }
+    /**
+     * 原始片段详情：用于核对引用来源，不由模型自行生成。
+     */
     public record Source(String documentId,String chunkId,String faqId,String source,String question,String text) {}
     private final VectorSettings settings;
     public PgVectorRepository(VectorSettings settings) {this.settings=settings;}
@@ -42,6 +51,9 @@ public class PgVectorRepository {
         }
     }
     public void checkReady() throws SQLException {try(var c=connection()) {prepare(c);c.commit();}}
+    /**
+     * 在事务中替换同来源文档的全部片段向量，避免更新过程中出现半份数据。
+     */
     public void replace(DocumentImporter.Report report,List<float[]> vectors) throws SQLException {
         if(vectors.size()!=report.chunks().size()) throw new IllegalArgumentException("向量条数不匹配");
         List<String> encoded=vectors.stream().map(v -> literal(v,settings.dimensions())).toList();
@@ -62,6 +74,9 @@ public class PgVectorRepository {
             } catch(SQLException | RuntimeException ex) {c.rollback();throw ex;}
         }
     }
+    /**
+     * 按向量距离排序并结合分数阈值返回 Top-K 片段。
+     */
     public List<Hit> search(float[] vector,int topK,double minScore) throws SQLException {
         if(topK<1 || topK>20 || !Double.isFinite(minScore) || minScore < -1 || minScore > 1) throw new IllegalArgumentException("检索参数无效");
         String literal=literal(vector,settings.dimensions());
@@ -77,6 +92,9 @@ public class PgVectorRepository {
             }
         }
     }
+    /**
+     * 按片段编号查询已存储原文，供引用溯源使用。
+     */
     public Optional<Source> findSource(String chunkId) throws SQLException {
         try(var c=connection()) {
             prepare(c);c.commit();

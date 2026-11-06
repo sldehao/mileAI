@@ -16,6 +16,9 @@ import reactor.core.scheduler.Schedulers;
 import java.security.Principal;
 import java.util.*;
 
+/**
+ * 业务工具聊天入口：向模型注册受控工具，将查询结果交回模型生成回答。
+ */
 @RestController
 @Profile("mysql-tools")
 @RequestMapping("/api/business/agent")
@@ -23,16 +26,32 @@ public class AgentDemoController {
     private final BusinessQueries queries;
     private final LargeModelClient model;
     public AgentDemoController(BusinessQueries queries,LargeModelClient model) {this.queries=queries;this.model=model;}
+    /**
+     * 业务聊天入参：用户自然语言问题；不接收用户 ID。
+     */
     public record Input(@NotBlank @Size(max=2000) String message) {}
+    /**
+     * 本次工具调用记录：调用顺序、工具名称及脱敏后的结果 JSON。
+     */
     public record Call(int sequence,String tool,String result) {}
+    /**
+     * 聊天响应：最终回答和本次工具调用记录；此记录不等于持久化工作流。
+     */
     public record Reply(String reply,List<Call> calls) {}
+    /**
+     * 处理已认证用户的业务聊天，将阻塞模型调用交给 boundedElastic 线程池。
+     */
     @PostMapping("/chat")
     public Mono<Reply> chat(@Valid @RequestBody Input input,Principal principal) {
         if(principal==null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         return Mono.fromCallable(()->run(input.message(),new BusinessQueries.User(principal.getName())))
                 .subscribeOn(Schedulers.boundedElastic());
     }
+    /**
+     * 为本次用户注册受控工具，限制最多四次调用，然后让模型汇总结果。
+     */
     private Reply run(String message,BusinessQueries.User user) {
+        // 用户身份已由认证层确定；模型只能选择工具和业务编号。
         var dispatcher=new AllowedToolDispatcher(queries,user);
         List<Call> trace=new ArrayList<>();
         var count=new java.util.concurrent.atomic.AtomicInteger();

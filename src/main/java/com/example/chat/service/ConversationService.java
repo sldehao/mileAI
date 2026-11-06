@@ -10,6 +10,9 @@ import java.time.Duration;
 import java.util.*;
 import static com.example.chat.service.LargeModelClient.*;
 
+/**
+ * 普通多轮会话服务：使用 Redis 保存最近问答，并控制上下文预算和同会话并发。
+ */
 @Service
 public class ConversationService {
     private final StringRedisTemplate redis;
@@ -25,7 +28,13 @@ public class ConversationService {
             throw new IllegalArgumentException("流式总超时必须为 1 到 150 秒，为 Redis 锁释放预留时间");
     }
     private final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(getClass());
+    /**
+     * 一轮完整问答：user 为用户输入，assistant 为最终回复；不把单条消息当成一轮。
+     */
     public record Turn(String user, String assistant) {}
+    /**
+     * 普通聊天响应：会话编号、回答、模型信息、Token 消耗和结束原因。
+     */
     public record Result(String conversationId, String reply, String model, Usage usage, String finishReason) {}
     public ConversationService(StringRedisTemplate redis, LargeModelClient model, ObjectMapper json,
             @Value("${chat.history.max-rounds:5}") int rounds,
@@ -35,6 +44,9 @@ public class ConversationService {
         this.redis=redis; this.model=model; this.json=json;
         this.rounds=rounds; this.contextTokens=contextTokens; this.ttl=Duration.ofSeconds(ttlSeconds);
     }
+    /**
+     * 锁定同一会话，读取并裁剪历史，调用模型后保存完整问答，最后释放锁。
+     */
     public Result chat(String conversationId, String message) {
         String id=conversationId == null ? UUID.randomUUID().toString() : conversationId;
         String key="chat:history:"+id, lock=key+":lock", owner=UUID.randomUUID().toString();
@@ -68,7 +80,13 @@ public class ConversationService {
         }
     }
             private record Session(String id,String key,String lock,String owner,List<Turn> history) {}
+    /**
+     * 流式事件数据：关联会话编号，携带文本片段或错误码。
+     */
     public record StreamEvent(String conversationId,String text,String code) {}
+    /**
+     * 为流式请求获取会话锁并加载历史；初始化失败时及时释放锁。
+     */
     private Session open(String id,String message) throws Exception {
         String key="chat:history:"+id, lock=key+":lock", owner=UUID.randomUUID().toString();
         if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(lock,owner,Duration.ofMinutes(3))))
@@ -82,10 +100,16 @@ public class ConversationService {
             throw ex;
         }
     }
+    /**
+     * 仅当 Redis 中的锁令牌属于本次请求时删除锁，避免误删其他请求的新锁。
+     */
     private void release(Session s) {
         try { redis.execute(new DefaultRedisScript<>("if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",Long.class),List.of(s.lock()),s.owner()); }
         catch (org.springframework.dao.DataAccessException ex) { log.warn("Redis lock cleanup failed; lock will expire"); }
     }
+    /**
+     * 只保存完整问答，按最近轮数裁剪，并在 Lua 中原子校验锁所有权后写入。
+     */
     private void save(Session s,String message,String reply) throws Exception {
         var history=new ArrayList<>(s.history());
         history.add(new Turn(message,reply));

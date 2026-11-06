@@ -11,6 +11,9 @@ import reactor.core.scheduler.Schedulers;
 import java.sql.SQLException;
 import static org.springframework.http.HttpStatus.*;
 
+/**
+ * RAG 接口：提供知识问答和引用片段查询，阻塞工作交给专用调度器。
+ */
 @RestController
 @ConditionalOnProperty(name="faq.vector.enabled",havingValue="true")
 public class RagController {

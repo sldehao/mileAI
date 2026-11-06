@@ -9,16 +9,26 @@ import java.time.Duration;
 import java.util.concurrent.atomic.*;
 import java.util.concurrent.Semaphore;
 
+/**
+ * WebSocket 消息处理器：处理聊天、心跳和取消请求，并转发流式会话事件。
+ */
 @Component
 public class ChatWebSocketHandler implements WebSocketHandler {
     private final ConversationService conversations;
     private final ObjectMapper json;
     private final Semaphore connections;
+
+    /**
+     *  构造函数
+     */
     public ChatWebSocketHandler(ConversationService conversations,ObjectMapper json,
             @org.springframework.beans.factory.annotation.Value("${chat.websocket.max-connections:32}") int maximum) {
         if(maximum<1) throw new IllegalArgumentException("WebSocket 连接上限必须为正");
         this.conversations=conversations;this.json=json;connections=new Semaphore(maximum);
     }
+    /**
+     * 客户端 WebSocket 指令：类型、请求编号、会话编号和用户消息。
+     */
     public record Command(String type,String requestId,String conversationId,String message) {}
     public record Event(String type,String requestId,String conversationId,String text,String code) {}
     public class Channel {

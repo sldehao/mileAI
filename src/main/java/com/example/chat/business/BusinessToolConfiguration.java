@@ -1,6 +1,9 @@
 package com.example.chat.business;
 import org.springframework.context.annotation.*;
 import org.springframework.beans.factory.annotation.Value;
+/**
+ * 业务组件装配：在 mysql-tools 环境中创建数据库连接、业务查询和轨迹存储组件。
+ */
 @Configuration(proxyBeanMethods=false)
 @Profile("mysql-tools")
 public class BusinessToolConfiguration {
