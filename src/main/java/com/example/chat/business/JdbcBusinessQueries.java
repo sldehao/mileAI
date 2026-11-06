@@ -24,6 +24,15 @@ public final class JdbcBusinessQueries implements BusinessQueries {
         return query(user,no,"SELECT a.after_sales_no,a.order_no,a.status,a.latest_progress,a.next_action,a.updated_at FROM cs_after_sales a JOIN cs_orders o ON a.order_no=o.order_no AND a.user_id=o.user_id WHERE a.after_sales_no=? AND a.user_id=?",
             r -> new AfterSales(r.getString(1),r.getString(2),AfterSalesStatus.valueOf(r.getString(3)),com.example.chat.security.SensitiveData.redact(r.getString(4)),com.example.chat.security.SensitiveData.redact(r.getString(5)),time(r,6)));
     }
+    /** 人工客服代查：在同一条 SQL 中校验当前分配，避免先校验再查询的时间窗口。 */
+    public Result<Order> queryAssignedOrder(User support,String no) {
+        return query(support,no,"SELECT o.order_no,o.status,o.after_sales_no,o.updated_at FROM cs_orders o WHERE o.order_no=? AND EXISTS (SELECT 1 FROM cs_support_assignments a JOIN cs_users u ON u.id=a.customer_id WHERE a.customer_id=o.user_id AND a.support_id=? AND u.enabled=TRUE AND u.role='CUSTOMER')",
+            r->new Order(r.getString(1),OrderStatus.valueOf(r.getString(2)),r.getString(3),time(r,4)));
+    }
+    public Result<AfterSales> queryAssignedAfterSales(User support,String no) {
+        return query(support,no,"SELECT x.after_sales_no,x.order_no,x.status,x.latest_progress,x.next_action,x.updated_at FROM cs_after_sales x JOIN cs_orders o ON o.order_no=x.order_no AND o.user_id=x.user_id WHERE x.after_sales_no=? AND EXISTS (SELECT 1 FROM cs_support_assignments a JOIN cs_users u ON u.id=a.customer_id WHERE a.customer_id=o.user_id AND a.support_id=? AND u.enabled=TRUE AND u.role='CUSTOMER')",
+            r->new AfterSales(r.getString(1),r.getString(2),AfterSalesStatus.valueOf(r.getString(3)),com.example.chat.security.SensitiveData.redact(r.getString(4)),com.example.chat.security.SensitiveData.redact(r.getString(5)),time(r,6)));
+    }
     private static String time(ResultSet r,int column) throws SQLException {
         return r.getTimestamp(column,java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))).toInstant().toString();
     }

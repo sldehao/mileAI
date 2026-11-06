@@ -10,13 +10,20 @@
 <body><main>
 <header><div><h1>AI 客服</h1><div class="muted">咨询问题、查询订单与售后进度</div></div><span id="status" class="badge" role="status">连接中</span></header>
 <section class="panel">
-<details id="identity"><summary>验证身份，查询我的订单</summary><div class="row" style="margin-top:14px">
-<label>访问凭据<input id="credential" type="password" autocomplete="off" placeholder="输入你的业务访问凭据"></label>
-<button id="applyIdentity">验证身份</button><button id="logout" class="secondary" hidden>退出身份</button></div>
-<div class="muted">凭据仅在当前页面内存中使用，不会保存到浏览器。请勿填写模型 API 密钥或数据库密码。</div></details>
-<div id="identityNotice" class="muted" role="status">访客模式：可进行普通咨询。查询个人订单前请先验证身份。</div>
+<details id="identity"><summary>登录 / 注册账号</summary>
+<div class="row" style="margin-top:14px">
+<label>用户名<input id="username" maxlength="32" autocomplete="username" placeholder="3–32 位字母、数字或下划线"></label>
+<label>密码<input id="password" type="password" maxlength="128" autocomplete="current-password" placeholder="12–128 个字符"></label>
+</div><div class="row" style="margin-top:12px"><button id="login">登录</button><button id="register" class="secondary">注册普通用户</button></div>
+<details style="margin-top:12px"><summary>忘记密码</summary><label>注册时保存的一次性恢复码<input id="recoveryCode" type="password" autocomplete="off" maxlength="128"></label><label>新密码<input id="resetPassword" type="password" autocomplete="new-password" maxlength="128"></label><button id="resetPasswordButton" class="secondary">重置密码</button><p class="muted">填写上面的用户名，恢复码成功使用后会失效，并生成新的恢复码。</p></details>
+<div class="muted">公开注册只创建普通用户。人工客服账号由管理员创建。请勿使用数据库密码或模型密钥。</div></details>
+<div id="identityNotice" class="muted" role="status">正在检查登录状态…</div>
+<div id="accountActions" hidden><button id="logout" class="secondary">退出登录</button>
+<details style="margin-top:10px"><summary>修改密码</summary><label>当前密码<input id="oldPassword" type="password" autocomplete="current-password" maxlength="128"></label><label>新密码<input id="newPassword" type="password" autocomplete="new-password" maxlength="128"></label><button id="changePassword" class="secondary">修改并退出所有设备</button></details></div>
+<div id="recoveryPanel" hidden><p><strong>请保存这份一次性恢复码</strong>：它只在本次操作后展示。不要发给客服或 AI；关闭后无法查询原码。</p><pre id="recoveryValue"></pre><button id="savedRecovery" class="secondary">我已保存，隐藏恢复码</button></div>
 <button id="newChat" class="secondary" style="margin-top:12px">新会话</button>
 </section>
+<section class="panel" id="supportPanel" hidden><h2>人工客服工作台</h2><p class="muted">仅可查询已分配客户的数据；AI 客服是自动问答服务，不是管理员账号。</p><button id="loadCustomers" class="secondary">查看分配给我的客户</button><pre id="customers"></pre><div class="row"><label>订单号<input id="supportOrder" maxlength="64"></label><button id="supportQuery">查询订单及售后</button></div><pre id="supportResult"></pre></section>
 <section class="panel"><div id="messages" aria-label="聊天记录" aria-live="polite"><div id="welcome" class="muted">你好，我是 AI 客服。可以咨询问题，或验证身份后告诉我订单号，查询订单和售后进度。</div></div>
 <div class="composer"><label>你的问题<textarea id="question" maxlength="8000" placeholder="例如：查询订单 DEMO-ORDER-001 和关联售后的进度"></textarea></label>
 <div class="actions"><span id="capability" class="muted">普通咨询支持多轮对话和流式回答</span><div><button id="reconnect" class="secondary" hidden>重新连接</button> <button id="stop" class="secondary" disabled>停止生成</button> <button id="send" disabled>发送</button></div></div>
@@ -24,15 +31,15 @@
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let socket=null,heartbeat=null,active=null,answer=null,conversation='',token='',generation=0,requestController=null,verifying=false;
+let socket=null,heartbeat=null,active=null,answer=null,conversation='',sessionUser=null,csrf='',generation=0,requestController=null,verifying=false;
 const uid=()=> 'r-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 function notice(text){$('notice').textContent=text;}
 function controls(){const connected=socket?.readyState===WebSocket.OPEN;
-$('send').disabled=!!active||verifying||(!token&&!connected);$('stop').disabled=!active||!!token;
-$('newChat').disabled=!!active||verifying;$('applyIdentity').disabled=!!active||verifying;$('logout').disabled=!!active||verifying;
-$('reconnect').hidden=!!token||connected||!!socket;
-$('status').textContent=token?'身份已验证':connected?'客服已连接':socket?'连接中':'连接已断开';
-$('status').className='badge'+(token||connected?' online':'');}
+$('send').disabled=!!active||verifying||(!sessionUser&&!connected);$('stop').disabled=!active||!!sessionUser;
+$('newChat').disabled=!!active||verifying;for(const id of ['login','register','resetPasswordButton','changePassword','loadCustomers','supportQuery'])$(id).disabled=!!active||verifying;$('logout').disabled=!!active||verifying;
+$('reconnect').hidden=!!sessionUser||connected||!!socket;
+$('status').textContent=sessionUser?'已登录':connected?'客服已连接':socket?'连接中':'连接已断开';
+$('status').className='badge'+(sessionUser||connected?' online':'');}
 function bubble(text,kind,label){$('welcome')?.remove();const box=document.createElement('div');box.className='bubble '+kind;
 const meta=document.createElement('span');meta.className='meta';meta.textContent=label;box.append(meta);
 const content=document.createElement('span');content.textContent=text;box.append(content);$('messages').append(box);scroll();return {box,meta,content};}
@@ -41,7 +48,7 @@ function finish(label){if(answer)answer.meta.textContent=label;active=null;answe
 function sendObject(data){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));}
 function disconnect(){clearInterval(heartbeat);const old=socket;socket=null;old?.close();}
 function reset(){generation++;requestController?.abort();requestController=null;conversation='';active=null;answer=null;$('messages').replaceChildren();$('question').value='';}
-function connect(){if(socket||token)return;const current=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/chat');socket=current;controls();
+function connect(){if(socket||sessionUser)return;const current=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/chat');socket=current;controls();
 current.onopen=()=>{if(socket!==current)return;notice('可以开始咨询');controls();heartbeat=setInterval(()=>sendObject({type:'ping',requestId:uid()}),30000);};
 current.onmessage=event=>{if(socket!==current)return;let data;try{data=JSON.parse(event.data);}catch{return;}if(data.requestId!==active)return;
 if(data.type==='start'){conversation=data.conversationId;notice('正在回答…');}
@@ -52,30 +59,42 @@ if(data.type==='error'){if(answer){answer.box.classList.add('error');answer.cont
 current.onerror=()=>notice('连接失败，请检查服务状态');
 current.onclose=()=>{if(socket!==current)return;clearInterval(heartbeat);socket=null;if(active)finish('AI 客服 · 连接中断');controls();};}
 function identityUI(){
-$('logout').hidden=!token;$('identityNotice').textContent=token?'身份已验证：可在这里直接查询本人订单和售后。':'访客模式：可进行普通咨询。查询个人订单前请先验证身份。';
-$('capability').textContent=token?'业务查询请每次提供订单号或售后单号；当前不保留业务对话上下文。':'普通咨询支持多轮对话和流式回答';
-$('question').maxLength=token?2000:8000;controls();}
-$('applyIdentity').onclick=async()=>{const candidate=$('credential').value.trim();if(!candidate){notice('请填写访问凭据');return;}
-verifying=true;controls();try{const r=await fetch('/api/business/identity',{headers:{Authorization:'Bearer '+candidate}});if(!r.ok){notice(r.status===401?'凭据无效，请检查后重试':'身份验证暂不可用，请确认业务服务已启用');return;}
-const identity=await r.json();if(identity.authenticated!==true){notice('身份验证失败');return;}
-disconnect();reset();token=candidate;$('credential').value='';$('identity').open=false;identityUI();notice('身份验证成功，请输入订单号和问题');
-}catch{notice('身份验证失败，请检查服务连接');}finally{verifying=false;controls();}};
-$('logout').onclick=()=>{disconnect();reset();token='';$('credential').value='';identityUI();notice('已退出，个人查询记录已从页面清除');connect();};
+$('accountActions').hidden=!sessionUser;$('supportPanel').hidden=sessionUser?.role!=='SUPPORT';
+$('identityNotice').textContent=sessionUser?('已登录：'+sessionUser.username+' · '+(sessionUser.role==='SUPPORT'?'人工客服':'普通用户')):'访客模式：可普通咨询。登录后可以查询自己的订单和售后。';
+$('capability').textContent=sessionUser?'AI 客服业务查询请每次提供编号；人工客服代查请使用工作台。':'普通咨询支持多轮对话和流式回答';
+$('question').maxLength=sessionUser?2000:8000;controls();}
+async function api(url,body){const headers={'X-Requested-With':'XMLHttpRequest'};if(csrf)headers['X-CSRF-Token']=csrf;if(body!==undefined)headers['Content-Type']='application/json';
+const response=await fetch(url,{method:body===undefined?'GET':'POST',headers,credentials:'same-origin',body:body===undefined?undefined:JSON.stringify(body)});let data;try{data=await response.json();}catch{data={};}
+if(!response.ok){const error=new Error(response.status===401?'账号、密码或登录状态无效':response.status===409?'用户名已存在或操作冲突':response.status===429?'操作频繁，请稍后重试':response.status===403?'没有操作权限或会话验证失败':data.message||'请求失败，请检查输入和服务状态');error.status=response.status;throw error;}return data;}
+function hideRecovery(){$('recoveryValue').textContent='';$('recoveryPanel').hidden=true;}
+function showRecovery(data){$('recoveryValue').textContent=data.recoveryCode;$('recoveryPanel').hidden=false;}
+function clearPasswords(){for(const id of ['password','recoveryCode','resetPassword','oldPassword','newPassword'])$(id).value='';}
+function signedOut(){disconnect();reset();sessionUser=null;csrf='';$('customers').textContent='';$('supportResult').textContent='';clearPasswords();identityUI();connect();}
+async function accountAction(action){if(active||verifying)return;verifying=true;controls();try{await action();}catch(e){notice(e.message);}finally{verifying=false;controls();}}
+$('login').onclick=()=>accountAction(async()=>{const data=await api('/api/auth/login',{username:$('username').value.trim(),password:$('password').value});disconnect();reset();sessionUser=data;csrf=data.csrfToken;clearPasswords();hideRecovery();$('identity').open=false;identityUI();notice('登录成功，可以开始咨询或查询');});
+$('register').onclick=()=>accountAction(async()=>{const data=await api('/api/auth/register',{username:$('username').value.trim(),password:$('password').value});clearPasswords();showRecovery(data);notice('注册成功，请保存恢复码后登录。新账号暂未关联历史订单。');});
+$('resetPasswordButton').onclick=()=>accountAction(async()=>{const data=await api('/api/auth/reset-password',{username:$('username').value.trim(),recoveryCode:$('recoveryCode').value.trim(),newPassword:$('resetPassword').value});signedOut();showRecovery(data);notice('密码已重置，旧登录已失效。请保存新的恢复码并重新登录。');});
+$('changePassword').onclick=()=>accountAction(async()=>{const data=await api('/api/auth/change-password',{oldPassword:$('oldPassword').value,newPassword:$('newPassword').value});signedOut();showRecovery(data);notice('密码已修改，请保存新的恢复码并重新登录。');});
+$('logout').onclick=()=>accountAction(async()=>{await api('/api/auth/logout',{});signedOut();hideRecovery();notice('已退出登录并清除当前页面记录');});
+$('savedRecovery').onclick=hideRecovery;
+$('loadCustomers').onclick=()=>accountAction(async()=>{const rows=await api('/api/support/customers');$('customers').textContent=rows.length?rows.map(x=>x.username+'（'+x.userId+'）').join('\n'):'暂无分配客户';});
+$('supportQuery').onclick=()=>accountAction(async()=>{const order=await api('/api/support/order',{orderNo:$('supportOrder').value.trim()});let result={order};if(order.code==='OK'&&order.data.afterSalesNo)result.afterSales=await api('/api/support/after-sales',{afterSalesNo:order.data.afterSalesNo});$('supportResult').textContent=JSON.stringify(result,null,2);});
+async function restoreSession(){verifying=true;controls();try{const data=await api('/api/auth/me');sessionUser=data;csrf=data.csrfToken;}catch(e){if(e.status!==401)notice('账号服务暂不可用，仍可进行普通咨询');}finally{verifying=false;identityUI();if(!sessionUser)connect();}}
 function showCalls(target,calls){if(!calls?.length)return;const details=document.createElement('details');const title=document.createElement('summary');title.textContent='查看本次查询记录';details.append(title);
 for(const call of calls){const line=document.createElement('div');const name=call.tool==='query_order'?'订单查询':call.tool==='query_after_sales'?'售后查询':'查询';let code='';try{code=JSON.parse(call.result).code;}catch{}
 line.textContent=name+'：'+({OK:'成功',RESOURCE_NOT_FOUND:'未找到可访问的记录',TOOL_TIMEOUT:'查询超时',TOOL_UNAVAILABLE:'服务暂不可用',INVALID_ARGUMENT:'参数不正确'}[code]||'已处理');details.append(line);}target.box.append(details);}
-$('send').onclick=async()=>{if(active||verifying)return;const message=$('question').value.trim();if(!message){notice('请先输入问题');return;}if(!token&&socket?.readyState!==WebSocket.OPEN)return;
+$('send').onclick=async()=>{if(active||verifying)return;const message=$('question').value.trim();if(!message){notice('请先输入问题');return;}if(!sessionUser&&socket?.readyState!==WebSocket.OPEN)return;
 active=uid();bubble(message,'user','你');answer=bubble('','assistant','AI 客服 · 正在处理');$('question').value='';controls();notice('正在处理…');
-if(!token){sendObject({type:'chat',requestId:active,conversationId:conversation||null,message});return;}
+if(!sessionUser){sendObject({type:'chat',requestId:active,conversationId:conversation||null,message});return;}
 const currentGeneration=generation,target=answer;requestController=new AbortController();
-try{const r=await fetch('/api/business/agent/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({message}),signal:requestController.signal});const data=await r.json();if(currentGeneration!==generation)return;
-if(!r.ok){target.box.classList.add('error');target.content.textContent=data.message||'查询失败，请稍后重试';if(r.status===401){token='';conversation='';identityUI();$('identity').open=true;connect();}notice('请求失败');finish('AI 客服 · 请求失败');return;}
+try{const r=await fetch('/api/business/agent/chat',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},credentials:'same-origin',body:JSON.stringify({message}),signal:requestController.signal});const data=await r.json();if(currentGeneration!==generation)return;
+if(!r.ok){target.box.classList.add('error');target.content.textContent=data.message||'查询失败，请稍后重试';if(r.status===401){signedOut();$('identity').open=true;}notice('请求失败');finish('AI 客服 · 请求失败');return;}
 target.content.textContent=data.reply;showCalls(target,data.calls);notice('回答完成');finish('AI 客服');scroll();
 }catch(e){if(currentGeneration!==generation)return;target.box.classList.add('error');target.content.textContent='请求未完成，请检查连接后重试';finish('AI 客服 · 请求失败');}finally{requestController=null;}};
-$('stop').onclick=()=>{if(active&&!token){sendObject({type:'cancel',requestId:active});$('stop').disabled=true;notice('正在停止…');}};
+$('stop').onclick=()=>{if(active&&!sessionUser){sendObject({type:'cancel',requestId:active});$('stop').disabled=true;notice('正在停止…');}};
 $('newChat').onclick=()=>{if(active)return;reset();notice('已开始新会话');controls();};
 $('reconnect').onclick=connect;
 $('question').onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();$('send').click();}};
 window.addEventListener('beforeunload',()=>{disconnect();requestController?.abort();});
-identityUI();connect();
+identityUI();restoreSession();
 </script></body></html>

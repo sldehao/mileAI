@@ -7,3 +7,7 @@ customer-service:
 business:
   auth:
     identities: ${BUSINESS_AUTH_IDENTITIES:}
+    # 正式部署 HTTPS 时设置为 true；本地 HTTP 测试保留 false。
+    secure-cookie: ${BUSINESS_AUTH_SECURE_COOKIE:false}
+    # 默认关闭旧固定令牌，避免密码重置后旧令牌仍可访问。
+    allow-legacy-bearer: ${BUSINESS_AUTH_ALLOW_LEGACY_BEARER:false}
