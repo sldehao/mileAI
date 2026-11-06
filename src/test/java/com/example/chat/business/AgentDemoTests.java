@@ -16,11 +16,12 @@ class AgentDemoTests {
     }
     @Test void modelRequestsTwoToolsAndConsumesTheirResults() {
         var builder=RestClient.builder();var server=MockRestServiceServer.bindTo(builder).build();
-        var model=new LargeModelClient(new LlmProperties("test-key","https://example.com/chat","demo",0.7,100,1000,1000),builder.build());
+        var model=new LargeModelClient(new LlmProperties("test-key","https://example.com/chat","gpt-6-luna",null,100,1000,1000),builder.build());
         var queries=mock(BusinessQueries.class);var user=new User("alice");
         when(queries.queryOrder(user,"O1")).thenReturn(new Result<>(Code.OK,"MYSQL",new Order("O1",OrderStatus.SHIPPED,"A1","now")));
         when(queries.queryAfterSales(user,"A1")).thenReturn(new Result<>(Code.OK,"MYSQL",new AfterSales("A1","O1",AfterSalesStatus.PROCESSING,"审核中","等待","now")));
         server.expect(anything()).andExpect(jsonPath("$.tools.length()").value(2))
+            .andExpect(jsonPath("$.reasoning_effort").value("none"))
             .andRespond(withSuccess(toolResponse("query_order","{\"orderNo\":\"O1\"}"),MediaType.APPLICATION_JSON));
         server.expect(anything()).andExpect(content().string(org.hamcrest.Matchers.containsString("SHIPPED")))
             .andRespond(withSuccess(toolResponse("query_after_sales","{\"afterSalesNo\":\"A1\"}"),MediaType.APPLICATION_JSON));

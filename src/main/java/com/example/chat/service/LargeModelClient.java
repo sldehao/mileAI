@@ -52,6 +52,10 @@ public class LargeModelClient {
         this.client = builder.requestFactory(factory).build();
     }
 
+    /** 工具调用专用推理强度；空值时按已验证的模型兼容性设置。 */
+    @org.springframework.beans.factory.annotation.Value("${llm.tool-reasoning-effort:}")
+    private String toolReasoningEffort = "";
+
     public LargeModelClient(LlmProperties properties, RestClient client) {
         this.properties = properties;
         this.client = client;
@@ -108,7 +112,15 @@ public class LargeModelClient {
             }
             messages.add(new org.springframework.ai.chat.messages.UserMessage(message));
             var request = chatClient.prompt().system(instructions).messages(messages);
-            if (tools.length > 0) request.toolCallbacks(tools);
+            if (tools.length > 0) {
+                request.toolCallbacks(tools);
+                // 上游明确要求此模型在 Chat Completions 函数调用中关闭推理。
+                // 仅对工具请求生效；其他模型未配置时不附加该参数。
+                String effort = toolReasoningEffort;
+                if (effort.isBlank() && "gpt-6-luna".equals(properties.model())) effort = "none";
+                if (!effort.isBlank()) request.options(org.springframework.ai.openai.OpenAiChatOptions.builder()
+                        .reasoningEffort(effort).build());
+            }
             var response = request.call().chatResponse();
             if (response == null || response.getResult() == null
                     || response.getResult().getOutput().getText() == null) {
@@ -165,6 +177,7 @@ public class LargeModelClient {
                 .baseUrl(endpoint.getScheme() + "://" + endpoint.getRawAuthority())
                 .completionsPath(path)
                 .apiKey(properties.apiKey())
+                .responseErrorHandler(new ModelResponseErrorHandler())
                 .restClientBuilder(client.mutate()).webClientBuilder(streamWebClient()).build();
         var model = org.springframework.ai.openai.OpenAiChatModel.builder()
                 .openAiApi(api).defaultOptions(options)
