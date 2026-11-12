@@ -82,6 +82,19 @@ class AccountSecurityTests {
         client.post().uri("/api/business/order").header("Authorization","Bearer "+legacy)
             .bodyValue(Map.of("orderNo","O1")).exchange().expectStatus().isUnauthorized();
     }
+    @Test void knowledgeManagementRequiresSupportButRagRequiresOnlyLogin() throws Exception {
+        accounts.register("customer",PASS); accounts.register("agent",PASS);
+        try(var c=db.open();var s=c.createStatement()) { s.executeUpdate("UPDATE cs_users SET role='SUPPORT' WHERE username='agent'"); }
+        var customer=accounts.login("customer",PASS); var agent=accounts.login("agent",PASS);
+        // 控制器未挂入本测试；403 证明请求被权限层拦截，404 证明人工客服已通过权限层。
+        web.post().uri("/api/knowledge/import").cookie("CS_SESSION",customer.token()).header("X-CSRF-Token",customer.identity().csrf())
+            .bodyValue("x").exchange().expectStatus().isForbidden();
+        web.post().uri("/api/knowledge/import").cookie("CS_SESSION",agent.token()).header("X-CSRF-Token",agent.identity().csrf())
+            .bodyValue("x").exchange().expectStatus().isNotFound();
+        web.post().uri("/api/chat/rag").cookie("CS_SESSION",customer.token()).header("X-CSRF-Token",customer.identity().csrf())
+            .bodyValue(Map.of("message","退货流程")).exchange().expectStatus().isNotFound();
+        web.post().uri("/api/chat/rag").bodyValue(Map.of("message","退货流程")).exchange().expectStatus().isUnauthorized();
+    }
     @Test void repeatedBadPasswordLocksAccount() {
         accounts.register("alice",PASS);
         for(int i=0;i<5;i++)assertThrows(ResponseStatusException.class,()->accounts.login("alice","wrong-password-000"));

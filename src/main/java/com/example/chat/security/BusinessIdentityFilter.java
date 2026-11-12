@@ -50,7 +50,11 @@ public class BusinessIdentityFilter implements WebFilter {
         boolean business=path.equals("/api/business")||path.startsWith("/api/business/");
         boolean auth=path.startsWith("/api/auth/");
         boolean support=path.startsWith("/api/support/");
-        if(!business&&!auth&&!support)return chain.filter(exchange);
+        boolean knowledge=path.startsWith("/api/knowledge/");
+        boolean rag=path.equals("/api/chat/rag");
+        // 引用原文可由已登录用户查看；上传、入库和检索调试属于人工客服管理操作。
+        boolean knowledgeAdmin=knowledge&&!path.startsWith("/api/knowledge/chunks/");
+        if(!business&&!auth&&!support&&!knowledge&&!rag)return chain.filter(exchange);
         exchange.getResponse().getHeaders().setCacheControl("no-store");
         boolean write=!Set.of(HttpMethod.GET,HttpMethod.HEAD,HttpMethod.OPTIONS).contains(exchange.getRequest().getMethod());
         if(auth&&write) {
@@ -77,7 +81,7 @@ public class BusinessIdentityFilter implements WebFilter {
                 if(result.isEmpty())return reject(exchange,401,"UNAUTHENTICATED");
                 var identity=result.get();
                 if(write&&!com.example.chat.account.AccountSecrets.equal(identity.csrf(),exchange.getRequest().getHeaders().getFirst("X-CSRF-Token")))return reject(exchange,403,"CSRF_REJECTED");
-                if(support&&!"SUPPORT".equals(identity.role()))return reject(exchange,403,"FORBIDDEN");
+                if((support||knowledgeAdmin)&&!"SUPPORT".equals(identity.role()))return reject(exchange,403,"FORBIDDEN");
                 return chain.filter(exchange.mutate().principal(Mono.just(identity)).build());
             }).onErrorResume(ResponseStatusException.class,e->reject(exchange,e.getStatusCode().value(),"AUTH_UNAVAILABLE"));
     }

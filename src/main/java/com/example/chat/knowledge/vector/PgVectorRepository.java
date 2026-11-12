@@ -74,6 +74,14 @@ public class PgVectorRepository {
             } catch(SQLException | RuntimeException ex) {c.rollback();throw ex;}
         }
     }
+    /** 按来源删除该文档的全部向量，用于删除最后一条 FAQ 或替换原始文档。 */
+    public void deleteBySource(String source) throws SQLException {
+        try(var c=connection()) {
+            prepare(c);
+            try(var s=c.prepareStatement("DELETE FROM faq_vectors WHERE source=?")) {s.setString(1,source);s.executeUpdate();}
+            c.commit();
+        }
+    }
     /**
      * 按向量距离排序并结合分数阈值返回 Top-K 片段。
      */

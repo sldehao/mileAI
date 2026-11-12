@@ -1,0 +1,12 @@
+/* 流式生成中的取消按钮：保持与普通发送按钮相同的位置和尺寸层级。 */
+.stop-button {
+  border: 1px solid #d9b6af;
+  background: #fff6f4;
+  color: #99433a;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stop-button:hover { background: #feeae6; }

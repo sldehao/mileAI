@@ -25,7 +25,8 @@ public record VectorSettings(
     public VectorSettings(boolean enabled,String jdbcUrl,String username,String password,String embeddingUrl,String apiKey,String model,int dimensions) {
         this(enabled,jdbcUrl,username,password,embeddingUrl,apiKey,model,dimensions,"question-answer");
     }
-    String indexText(com.example.chat.knowledge.DocumentImporter.Chunk chunk) {
+    /** 将分块转换为当前向量模型实际使用的索引文本。 */
+    public String indexText(com.example.chat.knowledge.DocumentImporter.Chunk chunk) {
         return textMode.equals("question") ? chunk.question() : "问题："+chunk.question()+"\n答案："+chunk.text();
     }
     String signature() { return embeddingUrl + "|" + model + "|" + dimensions + "|" + textMode + "-v1"; }

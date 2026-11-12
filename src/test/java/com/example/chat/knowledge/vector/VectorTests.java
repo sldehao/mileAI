@@ -2,6 +2,7 @@ package com.example.chat.knowledge.vector;
 
 import com.example.chat.controller.ApiExceptionHandler;
 import com.example.chat.knowledge.DocumentImporter;
+import com.example.chat.knowledge.FaqManagementService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -76,6 +77,31 @@ class VectorTests {
         assertEquals("如何退货",question.indexText(chunk));
         assertEquals("问题：如何退货\n答案：提交售后申请。",settings.indexText(chunk));
         assertNotEquals(settings.signature(),question.signature());
+    }
+    @Test void managesFaqsAndReplacesVectors(@TempDir Path managedDirectory) throws Exception {
+        var embed=mock(EmbeddingClient.class);var repo=mock(PgVectorRepository.class);
+        when(embed.embed(anyList())).thenAnswer(invocation -> ((List<?>) invocation.getArgument(0)).stream().map(text -> new float[]{1,0}).toList());
+        var service=new FaqManagementService(managedDirectory.toString(),mapper,embed,repo,settings);
+        var created=service.create("manual.md","如何退款","在订单页申请退款。",600,80);
+        var first=service.list(1,10,"退款");
+        assertEquals(1,first.total());assertEquals(created.faqId(),first.items().get(0).faqId());
+        var updated=service.update(created.documentId(),600,80,created.faqId(),"如何退款","提交申请后等待审核。");
+        assertNotEquals(created.documentId(),updated.documentId());
+        assertEquals("提交申请后等待审核。",service.list(1,10,"审核").items().get(0).answer());
+        service.delete(updated.documentId(),600,80,updated.faqId());
+        assertEquals(0,service.list(1,10,"").total());verify(repo,atLeastOnce()).replace(any(),anyList());verify(repo).deleteBySource("manual.md");
+    }
+    @Test void appendsFaqsFromTheSameSourceBeforeReplacingVectors(@TempDir Path managedDirectory) throws Exception {
+        var embed=mock(EmbeddingClient.class);var repo=mock(PgVectorRepository.class);
+        when(embed.embed(anyList())).thenAnswer(invocation -> ((List<?>) invocation.getArgument(0)).stream().map(text -> new float[]{1,0}).toList());
+        var service=new FaqManagementService(managedDirectory.toString(),mapper,embed,repo,settings);
+        service.create("manual.md","如何退款","在订单页申请退款。",600,80);
+        service.create("manual.md","退款多久到账","审核通过后原路退回。",600,80);
+        assertEquals(2,service.list(1,10,"manual").total());
+        List<Path> reports;
+        try(var files=Files.list(managedDirectory)) {reports=files.filter(path -> path.getFileName().toString().endsWith(".json")).toList();}
+        assertEquals(1,reports.size());
+        assertEquals(2,mapper.readValue(reports.get(0).toFile(),DocumentImporter.Report.class).faqs().size());
     }
     WebTestClient client(EmbeddingClient embed,PgVectorRepository repo) {
         return WebTestClient.bindToController(new KnowledgeVectorController(directory.toString(),embed,repo,mapper,settings))
