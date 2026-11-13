@@ -9,8 +9,10 @@ import org.springframework.web.reactive.socket.server.support.WebSocketHandlerAd
  */
 @Configuration
 public class WebSocketConfiguration {
-    @Bean SimpleUrlHandlerMapping chatWebSocketMapping(ChatWebSocketHandler handler) {
-        return new SimpleUrlHandlerMapping(java.util.Map.of("/ws/chat",handler),-1);
+    @Bean SimpleUrlHandlerMapping chatWebSocketMapping(ChatWebSocketHandler handler,org.springframework.beans.factory.ObjectProvider<com.example.chat.im.ImWebSocketHandler> im) {
+        java.util.Map<String,Object> routes=new java.util.HashMap<>();routes.put("/ws/chat",handler);
+        var imHandler=im.getIfAvailable();if(imHandler!=null)routes.put("/ws/im",imHandler);
+        return new SimpleUrlHandlerMapping(routes,-1);
     }
     @Bean WebSocketHandlerAdapter chatWebSocketAdapter() { return new WebSocketHandlerAdapter(); }
 }

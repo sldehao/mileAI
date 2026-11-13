@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { WorkspacePage } from '../components/AppLayout';
 
-const paths: Record<WorkspacePage, string> = { dashboard: '/', chat: '/chat', knowledge: '/knowledge', 'knowledge-admin': '/knowledge/admin', 'faq-admin': '/knowledge/faqs' };
+const paths: Record<WorkspacePage, string> = { dashboard: '/', chat: '/chat', 'human-chat': '/human-chat', knowledge: '/knowledge', 'knowledge-admin': '/knowledge/admin', 'faq-admin': '/knowledge/faqs' };
 function readPath(): WorkspacePage {
   return (Object.entries(paths).find(([, path]) => path === window.location.pathname)?.[0] as WorkspacePage | undefined) ?? 'dashboard';
 }

@@ -54,7 +54,9 @@ public class BusinessIdentityFilter implements WebFilter {
         boolean rag=path.equals("/api/chat/rag");
         // 引用原文可由已登录用户查看；上传、入库和检索调试属于人工客服管理操作。
         boolean knowledgeAdmin=knowledge&&!path.startsWith("/api/knowledge/chunks/");
-        if(!business&&!auth&&!support&&!knowledge&&!rag)return chain.filter(exchange);
+        boolean im=path.equals("/api/im")||path.startsWith("/api/im/");
+        im=im||path.equals("/ws/im");
+        if(!business&&!auth&&!support&&!knowledge&&!rag&&!im)return chain.filter(exchange);
         exchange.getResponse().getHeaders().setCacheControl("no-store");
         boolean write=!Set.of(HttpMethod.GET,HttpMethod.HEAD,HttpMethod.OPTIONS).contains(exchange.getRequest().getMethod());
         if(auth&&write) {

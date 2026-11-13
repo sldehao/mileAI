@@ -1,0 +1,2 @@
+-- 兼容旧文件名：唯一权威的建表定义见同目录 im-outbox.sql。
+-- 请先执行 im-outbox.sql，再执行 im-mq-inbox.sql；不要在这里重复定义表结构。
