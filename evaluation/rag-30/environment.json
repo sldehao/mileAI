@@ -1,0 +1,42 @@
+{
+  "declaredLocalConfiguration": {
+    "FAQ_VECTOR_JDBC_URL": "jdbc:postgresql://localhost:5433/faq_local_bge_questions",
+    "EMBEDDING_MODEL": "BAAI/bge-small-zh-v1.5",
+    "EMBEDDING_DIMENSIONS": "512",
+    "FAQ_CHUNK_SIZE": "300",
+    "FAQ_CHUNK_OVERLAP": "40",
+    "SERVER_PORT": "8085",
+    "FAQ_VECTOR_TEXT_MODE": "question"
+  },
+  "ragTopK": 5,
+  "ragMinScore": 0.45,
+  "ragContextBytes": 12000,
+  "chatModel": "gpt-6-luna",
+  "inference": "本地BGE检索，原配置云模型审查证据，抽取式回答",
+  "fileSha256": {
+    "src/main/resources/prompts/rag-system.txt": "f15cd6fe750e1e78e2044a4c8cab582987222a9dfc645d70919a7b021593cb9e",
+    "src/test/resources/faq/faq-demo.md": "6d83485b424195469a6ad878fa367098787bad2030ba2bcc439a5a38f403c909",
+    "src/test/resources/faq/faq-demo.txt": "36f4c8edb340035486921e1501a7a987182fe7f0fbde9c2fe7bb3f4ba075d745"
+  },
+  "corpus": {
+    "faqCount": 36,
+    "chunkCount": 40
+  },
+  "firstRun": {
+    "workers": 2,
+    "delaySeconds": 0
+  },
+  "secondRun": {
+    "workers": 1,
+    "delaySeconds": 6
+  },
+  "providerDiagnostic": {
+    "httpStatus": 200,
+    "note": "首轮服务错误结束后单次诊断恢复；未捕获原始上游错误类型，不能断言额度不足或限流。"
+  },
+  "secondProviderDiagnostic": {
+    "httpStatus": 429,
+    "type": "requests",
+    "code": "rate_limit_exceeded"
+  }
+}

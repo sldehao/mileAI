@@ -29,6 +29,15 @@ public class ChatController {
             @Valid @RequestBody ChatInput input) {
         return client.stream(input.conversationId(),input.message());
     }
+    /** IM 客户端事件协议：文本分片、完成、错误；完整回复由会话服务在 end 前持久化。 */
+    @PostMapping(value="/api/chat/events", produces="text/event-stream")
+    public reactor.core.publisher.Flux<org.springframework.http.codec.ServerSentEvent<ConversationService.StreamEvent>> events(
+            @Valid @RequestBody ChatInput input) {
+        return client.stream(input.conversationId(),input.message())
+                .filter(event -> !"start".equals(event.event()))
+                .map(event -> org.springframework.http.codec.ServerSentEvent.<ConversationService.StreamEvent>builder(event.data())
+                        .event("delta".equals(event.event()) ? "chunk" : "done".equals(event.event()) ? "end" : event.event()).build());
+    }
     /**
      * 聊天输入参数。
      *

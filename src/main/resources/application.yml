@@ -1,12 +1,19 @@
 server:
   port: 8080
 
+app:
+  web:
+    # 仅允许本机 Vite 开发地址；部署时通过 APP_WEB_ALLOWED_ORIGINS 覆盖为正式前端域名。
+    allowed-origins: ${APP_WEB_ALLOWED_ORIGINS:http://127.0.0.1:5173,http://localhost:5173}
+
 llm:
   api-url: ${LLM_API_URL:https://api.openai.com/v1/chat/completions}
   api-key: ${LLM_API_KEY:}
   model: ${LLM_MODEL:gpt-6-luna}
   # 不支持温度参数的模型可设置为空字符串，省略此参数。
   temperature: ${LLM_TEMPERATURE:}
+  # 工具请求的推理强度；留空时 gpt-6-luna 自动使用 none，其他模型不附加。
+  tool-reasoning-effort: ${LLM_TOOL_REASONING_EFFORT:}
   max-completion-tokens: ${LLM_MAX_COMPLETION_TOKENS:1024}
   connect-timeout-ms: ${LLM_CONNECT_TIMEOUT_MS:5000}
   read-timeout-ms: ${LLM_READ_TIMEOUT_MS:60000}

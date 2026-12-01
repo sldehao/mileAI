@@ -187,7 +187,9 @@ public class LargeModelClient {
                 .defaultSystem(systemPrompt).build();
     }
 
-    public reactor.core.publisher.Flux<String> stream(String message, List<ConversationService.Turn> history) {
+    /** 模型流分别传递文本和明确的结束原因，避免将网络提前结束误认为完整回答。 */
+    public record StreamPart(String text,String finishReason) {}
+    public reactor.core.publisher.Flux<StreamPart> stream(String message, List<ConversationService.Turn> history) {
         return reactor.core.publisher.Flux.defer(() -> {
             if (properties.apiKey() == null || properties.apiKey().isBlank())
                 return reactor.core.publisher.Flux.error(new ChatFailure(HttpStatus.SERVICE_UNAVAILABLE,"MODEL_NOT_CONFIGURED","模型服务尚未配置"));
@@ -197,7 +199,14 @@ public class LargeModelClient {
                 messages.add(new org.springframework.ai.chat.messages.AssistantMessage(turn.assistant()));
             }
             messages.add(new org.springframework.ai.chat.messages.UserMessage(message));
-            return buildChatClient().prompt().messages(messages).stream().content()
+            return buildChatClient().prompt().messages(messages).stream().chatResponse()
+                    .concatMap(response -> {
+                        var generation=response.getResult();
+                        if(generation==null) return reactor.core.publisher.Flux.empty();
+                        String text=generation.getOutput()==null?null:generation.getOutput().getText();
+                        String finish=generation.getMetadata()==null?null:generation.getMetadata().getFinishReason();
+                        return reactor.core.publisher.Flux.just(new StreamPart(text,finish));
+                    })
                     .timeout(java.time.Duration.ofMillis(properties.readTimeoutMs()));
         });
     }

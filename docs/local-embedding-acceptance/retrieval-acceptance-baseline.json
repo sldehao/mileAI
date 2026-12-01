@@ -1,0 +1,270 @@
+{
+  "imports": [
+    {
+      "documentId": "3d361ba73d2c04172ac28e915f974e0cff16ec453cc05183b882abe5b3de4f7e",
+      "indexedChunks": 18,
+      "model": "BAAI/bge-small-zh-v1.5",
+      "dimensions": 512
+    },
+    {
+      "documentId": "5d896f806e8dd37676f9c5bb8de561eb9d6748b25d6020c056664c0c5840b695",
+      "indexedChunks": 22,
+      "model": "BAAI/bge-small-zh-v1.5",
+      "dimensions": 512
+    }
+  ],
+  "topK": 3,
+  "passed": 6,
+  "total": 8,
+  "hitRateAt3": 0.75,
+  "cases": [
+    {
+      "query": "买来的东西不想要了，怎么退回去？",
+      "expected": "如何申请退货",
+      "passed": false,
+      "hits": [
+        {
+          "chunkId": "363a923031abd83e43fd0cbfc81c0a747ca8d82256a6d690d2c551199c0dfc42",
+          "faqId": "93d7730c66975bcf6d62943c44a5f0e5504addd0e73534fd962a6402f83db76e",
+          "source": "faq-demo.txt",
+          "question": "退回商品需要哪些包装",
+          "text": "查看对应售后要求，尽量保留配件及包装，具体条件以审核规则为准。",
+          "score": 0.6404941892329353
+        },
+        {
+          "chunkId": "588b35ee0d5529d0fdcf576580fa1b733800054afda4d559c0809f3fb00e6838",
+          "faqId": "e52586451265e7afcce444837b58265e70527d424c1131ab32fd64d21f473035",
+          "source": "faq-demo.md",
+          "question": "商品尺码不合适怎么办",
+          "text": "查看商品尺码表并核对实际需求，再根据订单售后规则申请换货或退货。",
+          "score": 0.5645124575786328
+        },
+        {
+          "chunkId": "9464cb60933a19d8a9521d42f935d0708a06a72876345510ad13a6b4c86fbed5",
+          "faqId": "b8a00739d407416b74119bff9ec60802277ea16ee0668483b5db3b3a87b414ef",
+          "source": "faq-demo.txt",
+          "question": "退款退到哪个账户",
+          "text": "通常需依据原支付渠道及业务规则确认；不要在公共 FAQ 收集银行卡信息。",
+          "score": 0.5634917448910574
+        }
+      ]
+    },
+    {
+      "query": "钱退了没有，在哪里看处理到哪一步？",
+      "expected": "如何查询退款进度",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "9464cb60933a19d8a9521d42f935d0708a06a72876345510ad13a6b4c86fbed5",
+          "faqId": "b8a00739d407416b74119bff9ec60802277ea16ee0668483b5db3b3a87b414ef",
+          "source": "faq-demo.txt",
+          "question": "退款退到哪个账户",
+          "text": "通常需依据原支付渠道及业务规则确认；不要在公共 FAQ 收集银行卡信息。",
+          "score": 0.6673445106158716
+        },
+        {
+          "chunkId": "306b8d875b13dfdd0fd72afdd2cfdbb81380eb10fe270073dec1c275357a56d7",
+          "faqId": "a49ff6eb46278cc959e609635c95a4940a782b9b463f92cc87b0e850b463ab90",
+          "source": "faq-demo.md",
+          "question": "如何查询退款进度",
+          "text": "在订单售后详情中查看处理进度。实时退款状态必须查询授权业务系统，不能通过通用知识推断。",
+          "score": 0.5989186107145501
+        },
+        {
+          "chunkId": "45843109511f533e2c71d74b482ceeb9145316ae510a116b3f834e8f9cdee78e",
+          "faqId": "c4074f1619aa503c90e4f3fdaf952fbf34c57f9a591bb808b698c3b22b0c28b5",
+          "source": "faq-demo.md",
+          "question": "优惠券过期怎么办",
+          "text": "查看活动是否有补发规则；没有明确规则时转人工，不承诺恢复。",
+          "score": 0.5395486562771585
+        }
+      ]
+    },
+    {
+      "query": "包裹走到哪里了？",
+      "expected": "如何查询物流",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "7fb01578236a83072bf5e0b4a9173a74aedf52ad4b3d34edc17f5c3e53f09078",
+          "faqId": "517e12780989267b05dbc822d39bec6f3dca80f1fc31b49a296ae95740e364e8",
+          "source": "faq-demo.txt",
+          "question": "物流显示签收但没收到怎么办",
+          "text": "核对收件情况并联系承运方或人工客服，不能仅凭签收状态判定本人收到。",
+          "score": 0.42877379913095837
+        },
+        {
+          "chunkId": "87ae985ba1d217e1fd0b3a68719c4754a04f59b55b43bf81f95977886d17fb7b",
+          "faqId": "20a95ca4303b68c691eb97a73675a61fd04905532d9adbb7514fb0b43bac6c71",
+          "source": "faq-demo.md",
+          "question": "如何查询物流",
+          "text": "进入订单详情查看物流记录；若无法查到承运信息，请联系人工核实。",
+          "score": 0.4235407492703871
+        },
+        {
+          "chunkId": "363a923031abd83e43fd0cbfc81c0a747ca8d82256a6d690d2c551199c0dfc42",
+          "faqId": "93d7730c66975bcf6d62943c44a5f0e5504addd0e73534fd962a6402f83db76e",
+          "source": "faq-demo.txt",
+          "question": "退回商品需要哪些包装",
+          "text": "查看对应售后要求，尽量保留配件及包装，具体条件以审核规则为准。",
+          "score": 0.4221396697842885
+        }
+      ]
+    },
+    {
+      "query": "我要报销，购买凭证怎么开？",
+      "expected": "如何申请发票",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "71fa0e14907430fcf13206da7db9347da3504497cb28ae4a71f825a6015611ae",
+          "faqId": "38b5c303f2e0014c22d9983aa50d38b082d949ae9b2ee83e83106bb32d42b80f",
+          "source": "faq-demo.md",
+          "question": "如何申请发票",
+          "text": "在订单详情查找发票入口，按页面要求填写资料。支持类型以页面说明为准。",
+          "score": 0.5615219735192086
+        },
+        {
+          "chunkId": "46b78c9441807095a1693e9dafaab3829ac515d4e84e701a67f766e4e9fbb4e3",
+          "faqId": "1b0e1b48d359cf864bd0456be6a34f50d4f7773e02c6cce7d47072f25dba4c6c",
+          "source": "faq-demo.md",
+          "question": "如何申请退货",
+          "text": "进入订单详情中的售后入口，填写原因并提交。退货资格、期限和费用以该订单已发布规则为准，无法确认时联系人工。",
+          "score": 0.5492717027664185
+        },
+        {
+          "chunkId": "20fee206d9f18edfaefa36e3464e0db9cb6057abeafb411da9c3ce4762553ed5",
+          "faqId": "506ebb14e0ee19ece91dad851dbb03616296dfd9b80007abe02577ee692401d5",
+          "source": "faq-demo.txt",
+          "question": "如何申请换货",
+          "text": "查看订单售后是否支持换货并填写原因，库存与资格需业务系统确认。",
+          "score": 0.5453801155090332
+        }
+      ]
+    },
+    {
+      "query": "想找个真人帮我处理",
+      "expected": "如何联系人工",
+      "passed": false,
+      "hits": [
+        {
+          "chunkId": "e9257fe2188ec3f9069d25e63cce7287f70d3551677e749483d4ff487e93ce85",
+          "faqId": "cae83cedd062abfdfe97f484a35cab6480bb596ebc16c1f4ed734287e513c388",
+          "source": "faq-demo.txt",
+          "question": "售后申请被拒怎么办",
+          "text": "查看拒绝原因及补充材料要求，存在争议时联系人工复核。",
+          "score": 0.5135987570283947
+        },
+        {
+          "chunkId": "45843109511f533e2c71d74b482ceeb9145316ae510a116b3f834e8f9cdee78e",
+          "faqId": "c4074f1619aa503c90e4f3fdaf952fbf34c57f9a591bb808b698c3b22b0c28b5",
+          "source": "faq-demo.md",
+          "question": "优惠券过期怎么办",
+          "text": "查看活动是否有补发规则；没有明确规则时转人工，不承诺恢复。",
+          "score": 0.49763168359274945
+        },
+        {
+          "chunkId": "df6e6d7d4bd40e6168c439622a9ca6f5c7baaf7f0cfcc5adc37f5367434f0112",
+          "faqId": "fcd921f4187e375685f1a5e6b2e283a88db01e01042449a27216485a3948fe7d",
+          "source": "faq-demo.md",
+          "question": "商品缺少配件怎么办",
+          "text": "先查看商品清单，确认缺少项目后向人工提供必要的订单信息。",
+          "score": 0.4792138313309946
+        }
+      ]
+    },
+    {
+      "query": "快递说送到了，可我根本没有拿到",
+      "expected": "物流显示签收但没收到怎么办",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "7fb01578236a83072bf5e0b4a9173a74aedf52ad4b3d34edc17f5c3e53f09078",
+          "faqId": "517e12780989267b05dbc822d39bec6f3dca80f1fc31b49a296ae95740e364e8",
+          "source": "faq-demo.txt",
+          "question": "物流显示签收但没收到怎么办",
+          "text": "核对收件情况并联系承运方或人工客服，不能仅凭签收状态判定本人收到。",
+          "score": 0.6425939819877832
+        },
+        {
+          "chunkId": "87ae985ba1d217e1fd0b3a68719c4754a04f59b55b43bf81f95977886d17fb7b",
+          "faqId": "20a95ca4303b68c691eb97a73675a61fd04905532d9adbb7514fb0b43bac6c71",
+          "source": "faq-demo.md",
+          "question": "如何查询物流",
+          "text": "进入订单详情查看物流记录；若无法查到承运信息，请联系人工核实。",
+          "score": 0.5124146480189635
+        },
+        {
+          "chunkId": "86f262b2596aca8ced11ad1518c4b9c594bda2e8de0392d3d216d04ecd376b15",
+          "faqId": "b1be0ec75af74362ddeb05edb907473c2f707a2591bd7b3dcdc4029af95d1478",
+          "source": "faq-demo.txt",
+          "question": "预售商品什么时候发货",
+          "text": "查看预售页面承诺和订单约定；无法确定时由人工核实，不虚构日期。",
+          "score": 0.49270397511673614
+        }
+      ]
+    },
+    {
+      "query": "退回去的快递费用谁出？",
+      "expected": "退货运费由谁承担",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "a67f13d9c709886f2f798e17a985d5572180723ff4a3a67e540d156297505b47",
+          "faqId": "378e0b04e1b5b1d74f7bc187ea7a7b59522481dbe72e69652e61a299cc3ca791",
+          "source": "faq-demo.txt",
+          "question": "退货运费由谁承担",
+          "text": "根据订单适用规则及退货原因确定，不默认由商家或用户承担。",
+          "score": 0.6151500114887971
+        },
+        {
+          "chunkId": "9464cb60933a19d8a9521d42f935d0708a06a72876345510ad13a6b4c86fbed5",
+          "faqId": "b8a00739d407416b74119bff9ec60802277ea16ee0668483b5db3b3a87b414ef",
+          "source": "faq-demo.txt",
+          "question": "退款退到哪个账户",
+          "text": "通常需依据原支付渠道及业务规则确认；不要在公共 FAQ 收集银行卡信息。",
+          "score": 0.5665933062611018
+        },
+        {
+          "chunkId": "363a923031abd83e43fd0cbfc81c0a747ca8d82256a6d690d2c551199c0dfc42",
+          "faqId": "93d7730c66975bcf6d62943c44a5f0e5504addd0e73534fd962a6402f83db76e",
+          "source": "faq-demo.txt",
+          "question": "退回商品需要哪些包装",
+          "text": "查看对应售后要求，尽量保留配件及包装，具体条件以审核规则为准。",
+          "score": 0.5386884212493896
+        }
+      ]
+    },
+    {
+      "query": "密码忘记了，账号登不进去怎么办？",
+      "expected": "如何找回账户",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "ca6de08da09a0af7791dfb41e8f094fb601895aeac757a27d6dc417a82c91cb5",
+          "faqId": "848b94311062bdc65a0cc9bccfbc588abbf67febf6d000b1cc73b27e8431146f",
+          "source": "faq-demo.txt",
+          "question": "如何修改登录手机号",
+          "text": "通过账户安全设置办理，身份验证应在官方安全页面完成。",
+          "score": 0.6260074786541643
+        },
+        {
+          "chunkId": "97949aa4ee86b4c1a579370a489c28520597067c6b7bc14cfd971058d0be5ce1",
+          "faqId": "7e042702139864909b9d4354066a2275950507f5591776a33337e01a9e0a2f06",
+          "source": "faq-demo.md",
+          "question": "支付失败怎么办",
+          "text": "检查页面提示及支付渠道状态，不要向客服提供密码或验证码。",
+          "score": 0.6222952789752271
+        },
+        {
+          "chunkId": "246ac54639d4ffad50255e0847e15110c50504d73293c3a14ce892895eb9e418",
+          "faqId": "82ba588d09d92cbe5322298e3e94b6f42479b9b0734de7bdcc2b51b79724c24e",
+          "source": "faq-demo.txt",
+          "question": "如何找回账户",
+          "text": "使用平台官方找回入口，不向聊天助手提供密码或短信验证码。",
+          "score": 0.6038488329603923
+        }
+      ]
+    }
+  ]
+}

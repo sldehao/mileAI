@@ -1,3 +1,36 @@
 target/
 .idea/
 *.iml
+.env.pgvector
+
+.venv-embedding/
+
+.cache-embedding/
+__pycache__/
+
+# 本机账号初始凭据，不提交版本库
+.local/
+
+# 本机环境配置与凭据（示例配置可提交）
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# 系统文件、运行日志与生成结果
+.DS_Store
+*.log
+/output/
+/transfer/
+/data/faq-imports/
+
+# Python 虚拟环境与下载的模型
+.venv/
+venv/
+.cache/
+*.pyc
+*.safetensors
+*.gguf
+*.onnx

@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-06",
+  "backend": [
+    {
+      "suite": "AccountSecurityTests",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "suite": "AgentSecurityTests",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "suite": "AgentAuthorizationAcceptanceTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "suite": "AgentDemoTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "suite": "BusinessIdentityEndpointTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "suite": "GovernanceIntegrationTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "suite": "AgentToolTwentyCasesTests",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0
+    }
+  ],
+  "frontendTests": 6,
+  "liveMysqlHttpChecks": [
+    "customer login and cookie session",
+    "own order allowed, other order denied",
+    "support assigned customer only",
+    "CSRF rejection",
+    "logout invalidation",
+    "registration cannot choose SUPPORT",
+    "recovery code single-use and rotation",
+    "password change revokes sessions"
+  ],
+  "temporaryTestUserRemoved": true
+}

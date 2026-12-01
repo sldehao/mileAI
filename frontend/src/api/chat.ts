@@ -40,15 +40,17 @@ export async function streamChat(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
-  const consume = (final = false) => {
+  let ended = false;
+  const consume = () => {
     // 事件之间由一个空行分隔；保留未接收完整的半帧到下一次读取。
     const frames = buffer.split(/\r?\n\r?\n/);
-    buffer = final ? '' : frames.pop() ?? '';
+    buffer = frames.pop() ?? '';
     for (const frame of frames) {
       const fields = frame.split(/\r?\n/);
       const type = fields.find(line => line.startsWith('event:'))?.slice(6).trim();
       const data = fields.filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\n');
       if (!type || !data || !['start', 'delta', 'done', 'error'].includes(type)) continue;
+      if (ended) continue;
       let value: Omit<ChatStreamEvent, 'type'>;
       try {
         value = JSON.parse(data) as Omit<ChatStreamEvent, 'type'>;
@@ -56,6 +58,7 @@ export async function streamChat(
         throw new Error('流式聊天返回格式异常');
       }
       // onEvent 抛出的服务端 error 需要原样交给调用方，而不是误报为 JSON 解析失败。
+      if (type === 'done' || type === 'error') ended = true;
       onEvent({ type: type as ChatStreamEvent['type'], conversationId: value.conversationId, text: value.text ?? '', code: value.code ?? null });
     }
   };
@@ -67,7 +70,8 @@ export async function streamChat(
       consume();
     }
     buffer += decoder.decode();
-    consume(true);
+    consume();
+    if (!ended) throw new Error('回答连接中断，请重试');
   } catch (error) {
     await reader.cancel(error).catch(() => undefined);
     throw error;

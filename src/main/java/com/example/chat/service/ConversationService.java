@@ -124,17 +124,24 @@ public class ConversationService {
         var scheduler=reactor.core.scheduler.Schedulers.boundedElastic();
         return reactor.core.publisher.Flux.defer(() -> {
             StringBuilder answer=new StringBuilder();
+            java.util.concurrent.atomic.AtomicBoolean finished=new java.util.concurrent.atomic.AtomicBoolean();
             return reactor.core.publisher.Flux.usingWhen(
                 reactor.core.publisher.Mono.fromCallable(() -> open(id,message)).subscribeOn(scheduler),
                 session -> reactor.core.publisher.Flux.concat(
                     reactor.core.publisher.Mono.just(event("start",id,"",null)),
-                    model.stream(message,session.history()).map(text -> {
-                        answer.append(text);
-                        return event("delta",id,text,null);
+                    model.stream(message,session.history()).<org.springframework.http.codec.ServerSentEvent<StreamEvent>>handle((part,sink) -> {
+                        if(part.text()!=null&&!part.text().isEmpty()) {
+                            if(finished.get()) {sink.error(new IllegalStateException("结束后收到文本"));return;}
+                            answer.append(part.text());sink.next(event("delta",id,part.text(),null));
+                        }
+                        if(part.finishReason()!=null&&!part.finishReason().isBlank()) {
+                            if(!"stop".equalsIgnoreCase(part.finishReason())) {sink.error(new IllegalStateException("模型未正常结束"));return;}
+                            finished.set(true); // 重复 stop 不触发重复保存。
+                        }
                     }).takeUntilOther(reactor.core.publisher.Mono.delay(Duration.ofSeconds(streamTimeoutSeconds))
                         .flatMap(tick -> reactor.core.publisher.Mono.error(new java.util.concurrent.TimeoutException()))),
                     reactor.core.publisher.Mono.fromCallable(() -> {
-                        if(answer.isEmpty()) throw new IllegalStateException("Empty model response");
+                        if(!finished.get()||answer.isEmpty()) throw new IllegalStateException("模型流未完整结束");
                         save(session,message,answer.toString());
                         return event("done",id,"",null);
                     }).subscribeOn(scheduler)),

@@ -1,0 +1,255 @@
+{
+  "passed": 7,
+  "total": 8,
+  "hitRateAt3": 0.875,
+  "cases": [
+    {
+      "query": "下单时地址填错了还能改吗？",
+      "expected": "如何修改收货地址",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "9ba11e1fa12cf27831eb5fa9986aadecc47f05c6d1416db317e29b6bce64b577",
+          "faqId": "5c2c0a7feb91734bc2593eef68999042f1c9fe9ba1b5b6c4bb7f5b1e9736d741",
+          "source": "faq-demo.md",
+          "question": "如何修改收货地址",
+          "text": "先查看订单是否提供修改入口。是否可修改取决于发货状态，不承诺已发货订单一定能拦截。",
+          "score": 0.6707409227777675
+        },
+        {
+          "chunkId": "8017ed9610b68df1f27814bd3c7f7fb0dfc87ee6959d8e12b8ec503bb09dcdd9",
+          "faqId": "5a7e57be49d5af68ae0300a09ab8b2d889863d1c0b887d8cf6ce3b78adf63245",
+          "source": "faq-demo.md",
+          "question": "收到错误商品怎么办",
+          "text": "核对订单商品与实收商品，记录差异并提交售后，不在公共对话暴露个人地址。",
+          "score": 0.5523717074172682
+        },
+        {
+          "chunkId": "21c25fb90a748fe0f7b5dfb5f245ec791c3312635ff3ca86f72d0034cb735743",
+          "faqId": "22d589d7609195e58e1ff21999c3d98b10447c645437acda7c94761b3d434dff",
+          "source": "faq-demo.md",
+          "question": "支付后能否取消订单",
+          "text": "已支付订单需结合履约状态处理，请通过授权订单查询确认取消条件。",
+          "score": 0.5430685443600581
+        }
+      ]
+    },
+    {
+      "query": "衣服穿着太小了怎么办？",
+      "expected": "商品尺码不合适怎么办",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "588b35ee0d5529d0fdcf576580fa1b733800054afda4d559c0809f3fb00e6838",
+          "faqId": "e52586451265e7afcce444837b58265e70527d424c1131ab32fd64d21f473035",
+          "source": "faq-demo.md",
+          "question": "商品尺码不合适怎么办",
+          "text": "查看商品尺码表并核对实际需求，再根据订单售后规则申请换货或退货。",
+          "score": 0.5370452288131623
+        },
+        {
+          "chunkId": "29dfac5784c6d0a8b29664ac495b07b920fc6e42ce157e1a91fd6ac9a8d96e82",
+          "faqId": "d2568eb04e9c092624940fe0effca0403b332a5de64485d23a0e4f26ddda9a27",
+          "source": "faq-demo.txt",
+          "question": "商品颜色有差异怎么办",
+          "text": "核对款式和商品说明，必要时提交照片交由售后核实。",
+          "score": 0.4737144677298626
+        },
+        {
+          "chunkId": "df6e6d7d4bd40e6168c439622a9ca6f5c7baaf7f0cfcc5adc37f5367434f0112",
+          "faqId": "fcd921f4187e375685f1a5e6b2e283a88db01e01042449a27216485a3948fe7d",
+          "source": "faq-demo.md",
+          "question": "商品缺少配件怎么办",
+          "text": "先查看商品清单，确认缺少项目后向人工提供必要的订单信息。",
+          "score": 0.4601539051624488
+        }
+      ]
+    },
+    {
+      "query": "拆开快递发现商品碎了，找谁处理？",
+      "expected": "收到破损商品怎么办",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "ceb2aba2e8f3cf23eaeb4cf7c51384419c900adf5124cb0386477a79d08a8e68",
+          "faqId": "0c9c39df0d53893d4b323ba0e820aaf69da1506f4bba0c8d6cc3768608513dc8",
+          "source": "faq-demo.md",
+          "question": "收到破损商品怎么办",
+          "text": "保留外包装及破损照片，通过售后入口提交，等待人工核实；不自行承诺赔偿金额。",
+          "score": 0.6758892133301977
+        },
+        {
+          "chunkId": "8017ed9610b68df1f27814bd3c7f7fb0dfc87ee6959d8e12b8ec503bb09dcdd9",
+          "faqId": "5a7e57be49d5af68ae0300a09ab8b2d889863d1c0b887d8cf6ce3b78adf63245",
+          "source": "faq-demo.md",
+          "question": "收到错误商品怎么办",
+          "text": "核对订单商品与实收商品，记录差异并提交售后，不在公共对话暴露个人地址。",
+          "score": 0.6294373119548188
+        },
+        {
+          "chunkId": "7fb01578236a83072bf5e0b4a9173a74aedf52ad4b3d34edc17f5c3e53f09078",
+          "faqId": "517e12780989267b05dbc822d39bec6f3dca80f1fc31b49a296ae95740e364e8",
+          "source": "faq-demo.txt",
+          "question": "物流显示签收但没收到怎么办",
+          "text": "核对收件情况并联系承运方或人工客服，不能仅凭签收状态判定本人收到。",
+          "score": 0.5788151872864264
+        }
+      ]
+    },
+    {
+      "query": "我买的和寄来的不是同一件商品",
+      "expected": "收到错误商品怎么办",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "8017ed9610b68df1f27814bd3c7f7fb0dfc87ee6959d8e12b8ec503bb09dcdd9",
+          "faqId": "5a7e57be49d5af68ae0300a09ab8b2d889863d1c0b887d8cf6ce3b78adf63245",
+          "source": "faq-demo.md",
+          "question": "收到错误商品怎么办",
+          "text": "核对订单商品与实收商品，记录差异并提交售后，不在公共对话暴露个人地址。",
+          "score": 0.5919919853215236
+        },
+        {
+          "chunkId": "29dfac5784c6d0a8b29664ac495b07b920fc6e42ce157e1a91fd6ac9a8d96e82",
+          "faqId": "d2568eb04e9c092624940fe0effca0403b332a5de64485d23a0e4f26ddda9a27",
+          "source": "faq-demo.txt",
+          "question": "商品颜色有差异怎么办",
+          "text": "核对款式和商品说明，必要时提交照片交由售后核实。",
+          "score": 0.568040464403658
+        },
+        {
+          "chunkId": "363a923031abd83e43fd0cbfc81c0a747ca8d82256a6d690d2c551199c0dfc42",
+          "faqId": "93d7730c66975bcf6d62943c44a5f0e5504addd0e73534fd962a6402f83db76e",
+          "source": "faq-demo.txt",
+          "question": "退回商品需要哪些包装",
+          "text": "查看对应售后要求，尽量保留配件及包装，具体条件以审核规则为准。",
+          "score": 0.5607235097453896
+        }
+      ]
+    },
+    {
+      "query": "优惠券已经过了使用期限还能恢复吗？",
+      "expected": "优惠券过期怎么办",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "45843109511f533e2c71d74b482ceeb9145316ae510a116b3f834e8f9cdee78e",
+          "faqId": "c4074f1619aa503c90e4f3fdaf952fbf34c57f9a591bb808b698c3b22b0c28b5",
+          "source": "faq-demo.md",
+          "question": "优惠券过期怎么办",
+          "text": "查看活动是否有补发规则；没有明确规则时转人工，不承诺恢复。",
+          "score": 0.7709120145711988
+        },
+        {
+          "chunkId": "2a76fd16fe3f82321d5877ca061f2a389ebaeaa4e4387bde01c27718eb9e263f",
+          "faqId": "0a018fd6b04a068d91d9cf7ab2cca8839bf6c0f0d5c19b1dce416c346d99b600",
+          "source": "faq-demo.md",
+          "question": "优惠券为什么不能用",
+          "text": "检查有效期、适用商品、使用门槛及叠加规则，以券详情为准。",
+          "score": 0.7148762005419983
+        },
+        {
+          "chunkId": "21c25fb90a748fe0f7b5dfb5f245ec791c3312635ff3ca86f72d0034cb735743",
+          "faqId": "22d589d7609195e58e1ff21999c3d98b10447c645437acda7c94761b3d434dff",
+          "source": "faq-demo.md",
+          "question": "支付后能否取消订单",
+          "text": "已支付订单需结合履约状态处理，请通过授权订单查询确认取消条件。",
+          "score": 0.5463013704182361
+        }
+      ]
+    },
+    {
+      "query": "这件商品还有现货吗，在哪儿看？",
+      "expected": "如何查看库存",
+      "passed": false,
+      "hits": [
+        {
+          "chunkId": "6156dcf2d013ca6ab0db2db2ff480ff91506669b48772a01be64c3ca90bb9781",
+          "faqId": "53b771ed465be25a41cd1f13e86574d3f62d973368afd0d0dc7b641116c3bb4a",
+          "source": "faq-demo.txt",
+          "question": "如何查看商品规格",
+          "text": "参考商品详情中的规格参数，并确认选择的款式与型号一致。",
+          "score": 0.5617770813836497
+        },
+        {
+          "chunkId": "8017ed9610b68df1f27814bd3c7f7fb0dfc87ee6959d8e12b8ec503bb09dcdd9",
+          "faqId": "5a7e57be49d5af68ae0300a09ab8b2d889863d1c0b887d8cf6ce3b78adf63245",
+          "source": "faq-demo.md",
+          "question": "收到错误商品怎么办",
+          "text": "核对订单商品与实收商品，记录差异并提交售后，不在公共对话暴露个人地址。",
+          "score": 0.5508289337158242
+        },
+        {
+          "chunkId": "43789cea067992a519bb0508e9a4a6fc9c851cc7ee62924b70ebeae8be172244",
+          "faqId": "28f40965de371b7f42ac3b91609fdf93c189552dc68d3f31c68a255a778f1015",
+          "source": "faq-demo.txt",
+          "question": "换货后的物流如何查看",
+          "text": "在售后详情或新物流记录中查询；缺失时转人工。",
+          "score": 0.5488937824305176
+        }
+      ]
+    },
+    {
+      "query": "我想换一个手机号登录",
+      "expected": "如何修改登录手机号",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "ca6de08da09a0af7791dfb41e8f094fb601895aeac757a27d6dc417a82c91cb5",
+          "faqId": "848b94311062bdc65a0cc9bccfbc588abbf67febf6d000b1cc73b27e8431146f",
+          "source": "faq-demo.txt",
+          "question": "如何修改登录手机号",
+          "text": "通过账户安全设置办理，身份验证应在官方安全页面完成。",
+          "score": 0.833936169797439
+        },
+        {
+          "chunkId": "20fee206d9f18edfaefa36e3464e0db9cb6057abeafb411da9c3ce4762553ed5",
+          "faqId": "506ebb14e0ee19ece91dad851dbb03616296dfd9b80007abe02577ee692401d5",
+          "source": "faq-demo.txt",
+          "question": "如何申请换货",
+          "text": "查看订单售后是否支持换货并填写原因，库存与资格需业务系统确认。",
+          "score": 0.6165721371685414
+        },
+        {
+          "chunkId": "95d05e36f5ae924cfc0c52d908fb99116b9e9a25dfcc22b9a24ffa3984638aca",
+          "faqId": "11cdc71fd0bee58d68fc068c1bf929484548c0d9f499f556adc2810dc0ab653f",
+          "source": "faq-demo.txt",
+          "question": "如何确认客服身份",
+          "text": "仅使用平台公布的官方渠道，遇到索要密码、验证码或私下转账时停止操作。",
+          "score": 0.48231571701952514
+        }
+      ]
+    },
+    {
+      "query": "开好的发票抬头写错了怎么改？",
+      "expected": "如何修改发票信息",
+      "passed": true,
+      "hits": [
+        {
+          "chunkId": "810c08c448f3a08aa91142bd13bc1be61f82cefbf8dcee93bf747b6fd961726a",
+          "faqId": "0860fd66f9f5bffce522fe62564d07d3e3aba2aa9041c6512786ae00942e8b73",
+          "source": "faq-demo.txt",
+          "question": "如何修改发票信息",
+          "text": "检查发票详情是否有重开或修改入口，已开具发票需按业务流程处理。",
+          "score": 0.680991573570151
+        },
+        {
+          "chunkId": "8017ed9610b68df1f27814bd3c7f7fb0dfc87ee6959d8e12b8ec503bb09dcdd9",
+          "faqId": "5a7e57be49d5af68ae0300a09ab8b2d889863d1c0b887d8cf6ce3b78adf63245",
+          "source": "faq-demo.md",
+          "question": "收到错误商品怎么办",
+          "text": "核对订单商品与实收商品，记录差异并提交售后，不在公共对话暴露个人地址。",
+          "score": 0.5986613570447119
+        },
+        {
+          "chunkId": "71fa0e14907430fcf13206da7db9347da3504497cb28ae4a71f825a6015611ae",
+          "faqId": "38b5c303f2e0014c22d9983aa50d38b082d949ae9b2ee83e83106bb32d42b80f",
+          "source": "faq-demo.md",
+          "question": "如何申请发票",
+          "text": "在订单详情查找发票入口，按页面要求填写资料。支持类型以页面说明为准。",
+          "score": 0.5835218703034392
+        }
+      ]
+    }
+  ]
+}

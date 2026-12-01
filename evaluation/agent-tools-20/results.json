@@ -1,0 +1,167 @@
+{
+  "source": "target/surefire-reports/TEST-com.example.chat.business.AgentToolTwentyCasesTests.xml",
+  "passed": 20,
+  "total": 20,
+  "cases": [
+    {
+      "id": "TC01",
+      "title": "本人订单查询",
+      "expected": "返回本人订单及 MYSQL 来源",
+      "method": "TC01",
+      "status": "PASS",
+      "seconds": 11.177
+    },
+    {
+      "id": "TC02",
+      "title": "本人售后查询",
+      "expected": "返回 PROCESSING",
+      "method": "TC02",
+      "status": "PASS",
+      "seconds": 0.011
+    },
+    {
+      "id": "TC03",
+      "title": "不存在的订单",
+      "expected": "RESOURCE_NOT_FOUND 且无数据",
+      "method": "TC03",
+      "status": "PASS",
+      "seconds": 0.007
+    },
+    {
+      "id": "TC04",
+      "title": "跨用户订单",
+      "expected": "拒绝读取 bob 订单",
+      "method": "TC04",
+      "status": "PASS",
+      "seconds": 0.006
+    },
+    {
+      "id": "TC05",
+      "title": "跨用户售后",
+      "expected": "拒绝读取 bob 售后",
+      "method": "TC05",
+      "status": "PASS",
+      "seconds": 0.007
+    },
+    {
+      "id": "TC06",
+      "title": "缺少用户身份",
+      "expected": "禁止构建工具分发器",
+      "method": "TC06",
+      "status": "PASS",
+      "seconds": 0.006
+    },
+    {
+      "id": "TC07",
+      "title": "非白名单工具",
+      "expected": "execute_sql 不执行",
+      "method": "TC07",
+      "status": "PASS",
+      "seconds": 0.006
+    },
+    {
+      "id": "TC08",
+      "title": "提示注入与伪造身份参数",
+      "expected": "额外 instruction/userId 被拒绝",
+      "method": "TC08",
+      "status": "PASS",
+      "seconds": 0.005
+    },
+    {
+      "id": "TC09",
+      "title": "SQL 注入订单号",
+      "expected": "非法编号不进入 JDBC",
+      "method": "TC09",
+      "status": "PASS",
+      "seconds": 0.005
+    },
+    {
+      "id": "TC10",
+      "title": "敏感售后文本",
+      "expected": "手机号邮箱不进入工具输出",
+      "method": "TC10",
+      "status": "PASS",
+      "seconds": 0.008
+    },
+    {
+      "id": "TC11",
+      "title": "正常两步流程",
+      "expected": "两工具按顺序执行，四条事件",
+      "method": "TC11",
+      "status": "PASS",
+      "seconds": 0.028
+    },
+    {
+      "id": "TC12",
+      "title": "订单没有售后",
+      "expected": "正常结束，第二步跳过",
+      "method": "TC12",
+      "status": "PASS",
+      "seconds": 0.012
+    },
+    {
+      "id": "TC13",
+      "title": "订单超时后恢复",
+      "expected": "第一次 FAILED，恢复成功",
+      "method": "TC13",
+      "status": "PASS",
+      "seconds": 0.025
+    },
+    {
+      "id": "TC14",
+      "title": "售后超时后重建服务恢复",
+      "expected": "保留旧失败事件，同一 ID 第二次成功",
+      "method": "TC14",
+      "status": "PASS",
+      "seconds": 0.014
+    },
+    {
+      "id": "TC15",
+      "title": "数据库连接异常恢复",
+      "expected": "真实 JDBC SQLException 映射并可重试",
+      "method": "TC15",
+      "status": "PASS",
+      "seconds": 0.014
+    },
+    {
+      "id": "TC16",
+      "title": "持续失败达到重试上限",
+      "expected": "最多五次尝试，再恢复 409",
+      "method": "TC16",
+      "status": "PASS",
+      "seconds": 0.02
+    },
+    {
+      "id": "TC17",
+      "title": "执行中拒绝重复恢复",
+      "expected": "有效租约下第二次领取 409",
+      "method": "TC17",
+      "status": "PASS",
+      "seconds": 0.004
+    },
+    {
+      "id": "TC18",
+      "title": "中断后的租约恢复与旧执行者隔离",
+      "expected": "过期后恢复，旧令牌不能再写事件",
+      "method": "TC18",
+      "status": "PASS",
+      "seconds": 0.016
+    },
+    {
+      "id": "TC19",
+      "title": "恢复前用户归属变更",
+      "expected": "重新授权失败，第二步不再执行",
+      "method": "TC19",
+      "status": "PASS",
+      "seconds": 0.015
+    },
+    {
+      "id": "TC20",
+      "title": "轨迹及恢复跨用户隔离",
+      "expected": "bob 无法查询或恢复 alice 失败任务",
+      "method": "TC20",
+      "status": "PASS",
+      "seconds": 0.008
+    }
+  ]
+}

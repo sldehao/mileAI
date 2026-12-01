@@ -1,0 +1,5 @@
+{
+  "httpStatus": 429,
+  "type": "requests",
+  "code": "rate_limit_exceeded"
+}
